@@ -1,0 +1,41 @@
+# Synthetic validation sample. Use config.private.yaml outside source control.
+aws:
+  account_id: '123456789012'
+  home_region: ap-south-1
+  regions:
+  - ap-south-1
+  include_global: true
+services:
+- EC2
+- EIP
+- EBS
+- DynamoDB
+- CloudWatch
+- Lambda
+- VPC
+- WAF
+- SecretsManager
+- Route53
+- ELB
+- EventBridge
+- S3
+- RDS
+- ECR
+- APIGateway
+- EKS
+- ECS
+- CloudFront
+ownership:
+  tag_key: owner
+  auto_tag: false
+  allowed_email_domains:
+  - '@example.invalid'
+schedule:
+  enabled: false
+  expression: cron(30 17 * * ? *)
+  timezone: Asia/Kolkata
+report:
+  sender: scanner@example.invalid
+  recipients:
+  - review@example.invalid
+  include_running_resources: true
