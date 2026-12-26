@@ -6,7 +6,7 @@ variable "account_id" {
   }
 }
 variable "image_uri" {
-  default = null
+  default     = null
   description = "Existing digest-pinned scanner image for bootstrap; application releases own subsequent image updates."
   type        = string
   validation {

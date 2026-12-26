@@ -1,3 +1,4 @@
+# The CLI derives trust from GitHub. Replace this example with the exact approved subject for manual recovery only.
 account_id = "123456789012"
 create_oidc_provider = false
 github_subject = "pradnyakapadne/vc-auotmation"

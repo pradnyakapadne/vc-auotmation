@@ -73,6 +73,8 @@ The report covers configuration, region availability, IAM and GitHub access, SES
 
 Exit codes are 0 for a clear review or completed operation, 2 for unresolved checks, 1 for an interruption or error. The report is private and overwritten each run. Keep a protected copy when retaining evidence. Do not attach it to a public issue.
 
+**First time on the client account.** Verify that the console session, the release profiles and the independent account guard are authorized for this client. Read-only discovery can check management APIs and cannot demonstrate future write permissions. Secret names may exist even when their contents are stale. Confirm all three values privately before using them.
+
 ## 4. Bootstrap Terraform and the empty ECR repository
 
 Obtain separate approval for each plan. Authenticate the named installation profile only when authorized. The operator needs permissions to create the private bucket and its policies, reviewed IAM roles and inline policies, ECR repository and policies, followed later by runtime infrastructure. Each provider independently checks the account ID. Review the plan using the displayed private folder in another terminal.
