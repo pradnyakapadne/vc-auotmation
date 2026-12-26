@@ -21,7 +21,7 @@ from src.handler import load_config, validate
 ROOT = Path(__file__).resolve().parent
 REPO = "pradnyakapadne/vc-auotmation"
 PREFIX = "custodian-poc"
-ENVIRONMENTS = ("poc-image-publish", "poc-terraform-plan", "poc-terraform-apply")
+ENVIRONMENTS = ("vc-image-publish", "vc-terraform-plan", "vc-terraform-apply")
 ROLES = ("ci-image-publisher", "ci-tf-plan", "ci-tf-apply", "scanner", "scheduler")
 ECR = PREFIX + "/scanner"
 STATE = "state/runtime.tfstate"

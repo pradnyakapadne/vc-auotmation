@@ -34,7 +34,7 @@ jobs:
     needs: validate
     if: ${{ github.repository == 'pradnyakapadne/vc-auotmation' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && vars.AWS_RELEASE_ENABLED == 'true' }}
     runs-on: ubuntu-latest
-    environment: poc-terraform-plan
+    environment: vc-terraform-plan
     timeout-minutes: 20
     permissions:
       contents: read
@@ -122,7 +122,7 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.changes == 'true' && github.repository == 'pradnyakapadne/vc-auotmation' && github.ref == 'refs/heads/main' && vars.AWS_RELEASE_ENABLED == 'true' }}
     runs-on: ubuntu-latest
-    environment: poc-terraform-apply
+    environment: vc-terraform-apply
     timeout-minutes: 25
     permissions:
       contents: read

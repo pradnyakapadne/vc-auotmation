@@ -7,9 +7,9 @@ locals {
   ecr_arn     = "arn:aws:ecr:${local.region}:${var.account_id}:repository/${local.poc}/scanner"
   lambda_arn  = "arn:aws:lambda:${local.region}:${var.account_id}:function:${local.poc}-scanner"
   environments = {
-    image = { name = "poc-image-publish", role = "ci-image-publisher" }
-    plan  = { name = "poc-terraform-plan", role = "ci-tf-plan" }
-    apply = { name = "poc-terraform-apply", role = "ci-tf-apply" }
+    image = { name = "vc-image-publish", role = "ci-image-publisher" }
+    plan  = { name = "vc-terraform-plan", role = "ci-tf-plan" }
+    apply = { name = "vc-terraform-apply", role = "ci-tf-apply" }
   }
 }
 
