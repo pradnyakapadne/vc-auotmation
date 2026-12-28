@@ -2,11 +2,17 @@ name: Infrastructure CI and approved Terraform deployment
 on:
   push:
     branches: [main]
-    paths: ['infra/**', 'config.yaml', 'policies.yml', '.github/workflows/infrastructure.yml']
+    paths: ['infra/**', 'config.yaml', 'policies.yml', '.github/workflows/infrastructure.yml', '.github/release-diagnostics.sh']
   pull_request:
     branches: [main]
-    paths: ['infra/**', 'config.yaml', 'policies.yml', '.github/workflows/infrastructure.yml']
+    paths: ['infra/**', 'config.yaml', 'policies.yml', '.github/workflows/infrastructure.yml', '.github/release-diagnostics.sh']
   workflow_dispatch:
+    inputs:
+      diagnostic_only:
+        description: Stop after reviewing the plan summary. Skip plan upload and apply.
+        type: boolean
+        required: true
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -64,14 +70,19 @@ jobs:
         env:
           CLIENT_CONFIG: ${{ secrets.CLIENT_CONFIG_YAML }}
         run: |
-          set -euo pipefail
-          umask 077
+          source .github/release-diagnostics.sh
+          stage="Missing CLIENT_CONFIG_YAML"
           test -n "$CLIENT_CONFIG"
           printf '%s\n' "$CLIENT_CONFIG" > config.yaml
+          stage="YAML account must match the approved account"
           test "$(yq -r '.aws.account_id' config.yaml)" = "$ACCOUNT"
+          stage="Sample account rejected"
           test "$ACCOUNT" != 123456789012
+          stage="Read home region from private YAML"
           region=$(yq -r '.aws.home_region' config.yaml)
+          stage="Invalid home region format"
           [[ "$region" =~ ^[a-z]{2}-[a-z]+(-[a-z]+)?-[0-9]+$ ]]
+          stage="Compute configuration and policy revision"
           revision=$(cat config.yaml policies.yml | sha256sum | cut -d' ' -f1)
           printf 'AWS_REGION=%s\nSCAN_REVISION=%s\n' "$region" "$revision" >> "$GITHUB_ENV"
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
@@ -89,29 +100,57 @@ jobs:
         id: plan
         env:
           RELEASE_ID: ${{ steps.release.outputs.release_id }}
+          DIAGNOSTIC_ONLY: ${{ inputs.diagnostic_only }}
         run: |
-          set -euo pipefail
-          umask 077
+          source .github/release-diagnostics.sh
           bucket="custodian-poc-$ACCOUNT-$AWS_REGION-cicd-state"
-          work="$(mktemp -d)"
-          trap 'rm -rf "$work"' EXIT
           # A separately approved state migration is a prerequisite. Never plan
           # against an empty or newly initialized backend.
+          stage="Check existing runtime state in S3"
           aws s3api head-object --bucket "$bucket" --key state/runtime.tfstate --expected-bucket-owner "$ACCOUNT" >/dev/null
-          terraform -chdir=infra init -input=false -lockfile=readonly -backend-config="bucket=$bucket" -backend-config=key=state/runtime.tfstate -backend-config="region=$AWS_REGION" -backend-config=use_lockfile=true -backend-config=encrypt=true >"$work/init.log" 2>&1 || { echo 'Backend initialization failed; investigate privately'; exit 1; }
+          stage="Initialize Terraform backend"
+          terraform -chdir=infra init -input=false -lockfile=readonly -backend-config="bucket=$bucket" -backend-config=key=state/runtime.tfstate -backend-config="region=$AWS_REGION" -backend-config=use_lockfile=true -backend-config=encrypt=true -no-color >"$work/error.log" 2>&1
+          stage="Read Terraform runtime state"
           terraform -chdir=infra state list >"$work/state-list"
-          for address in aws_lambda_function.scanner aws_ecr_repository.scanner aws_scheduler_schedule.eod; do grep -Fxq "$address" "$work/state-list"; done
+          for address in aws_lambda_function.scanner aws_ecr_repository.scanner aws_scheduler_schedule.eod; do
+            stage="Missing runtime resource: $address"
+            grep -Fxq "$address" "$work/state-list"
+          done
           config_version="$SCAN_REVISION"
+          stage="Missing configuration version"
           [[ "$config_version" != None && "$config_version" != null && -n "$config_version" ]]
           status=0
-          terraform -chdir=infra plan -input=false -no-color -lock-timeout=60s -detailed-exitcode -out="$work/release.tfplan" >"$work/plan.log" 2>&1 || status=$?
-          if [[ $status == 0 ]]; then echo 'changes=false' >> "$GITHUB_OUTPUT"; exit 0; fi
-          [[ $status == 2 ]] || { echo 'Terraform plan failed; investigate privately'; exit 1; }
+          stage="Terraform runtime plan"
+          terraform -chdir=infra plan -input=false -no-color -lock-timeout=60s -detailed-exitcode -out="$work/release.tfplan" >"$work/error.log" 2>&1 || status=$?
+          if [[ $status == 0 ]]; then
+            echo 'Plan complete. No resource changes.' >> "$GITHUB_STEP_SUMMARY"
+            echo 'changes=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [[ $status != 2 ]]; then
+            # Check the shape of the hidden bootstrap input, never its value.
+            expected="$ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com/custodian-poc/scanner@sha256:"
+            if [[ "$TF_VAR_image_uri" != "$expected"* ]]; then
+              echo '::error::BOOTSTRAP_IMAGE_URI must reference the approved account, region and scanner repository.'
+            elif [[ ! "${TF_VAR_image_uri#"$expected"}" =~ ^[0-9a-f]{64}$ ]]; then
+              echo '::error::BOOTSTRAP_IMAGE_URI needs exactly 64 lowercase digest characters after sha256: without whitespace.'
+            fi
+            fail_release "$status"
+          fi
+          : > "$work/error.log"
+          stage="Inspect saved plan privately"
           terraform -chdir=infra show -json "$work/release.tfplan" > "$work/plan.json"
           # Print only addresses and action names. Reject replacement/deletion;
           # obsolete infrastructure cleanup requires a dedicated operator plan.
           jq '[.resource_changes[] | select(.change.actions != ["no-op"]) | {address,actions:.change.actions}]' "$work/plan.json" >> "$GITHUB_STEP_SUMMARY"
+          stage="Plan incomplete or includes deletion or replacement"
           jq -e '(.errored != true) and (.complete != false) and (all(.resource_changes[]; (.change.actions | index("delete")) == null))' "$work/plan.json" >/dev/null
+          if [[ "$DIAGNOSTIC_ONLY" == true ]]; then
+            echo 'changes=false' >> "$GITHUB_OUTPUT"
+            echo 'Diagnostic only. No plan upload or apply.' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          stage="Store the reviewed plan version in S3"
           key="plans/runtime/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release.tfplan"
           digest=$(sha256sum "$work/release.tfplan" | cut -d' ' -f1)
           version=$(aws s3api put-object --bucket "$bucket" --key "$key" --body "$work/release.tfplan" --server-side-encryption AES256 --if-none-match '*' --expected-bucket-owner "$ACCOUNT" --query VersionId --output text)
@@ -120,7 +159,7 @@ jobs:
           printf '\nRelease ID: %s\nPrivate plan key: %s\nVersion: %s\nSHA256: %s\nReview the exact plan privately before approving the apply environment.\n' "$RELEASE_ID" "$key" "$version" "$digest" >> "$GITHUB_STEP_SUMMARY"
   apply:
     needs: plan
-    if: ${{ needs.plan.outputs.changes == 'true' && github.repository == 'pradnyakapadne/vc-auotmation' && github.ref == 'refs/heads/main' && vars.AWS_RELEASE_ENABLED == 'true' }}
+    if: ${{ inputs.diagnostic_only == false && needs.plan.outputs.changes == 'true' && github.repository == 'pradnyakapadne/vc-auotmation' && github.ref == 'refs/heads/main' && vars.AWS_RELEASE_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     environment: vc-terraform-apply
     timeout-minutes: 25
@@ -144,14 +183,19 @@ jobs:
         env:
           CLIENT_CONFIG: ${{ secrets.CLIENT_CONFIG_YAML }}
         run: |
-          set -euo pipefail
-          umask 077
+          source .github/release-diagnostics.sh
+          stage="Missing CLIENT_CONFIG_YAML"
           test -n "$CLIENT_CONFIG"
           printf '%s\n' "$CLIENT_CONFIG" > config.yaml
+          stage="YAML account must match the approved account"
           test "$(yq -r '.aws.account_id' config.yaml)" = "$ACCOUNT"
+          stage="Sample account rejected"
           test "$ACCOUNT" != 123456789012
+          stage="Read home region from private YAML"
           region=$(yq -r '.aws.home_region' config.yaml)
+          stage="Invalid home region format"
           [[ "$region" =~ ^[a-z]{2}-[a-z]+(-[a-z]+)?-[0-9]+$ ]]
+          stage="Compute configuration and policy revision"
           revision=$(cat config.yaml policies.yml | sha256sum | cut -d' ' -f1)
           printf 'AWS_REGION=%s\nSCAN_REVISION=%s\n' "$region" "$revision" >> "$GITHUB_ENV"
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
@@ -167,26 +211,37 @@ jobs:
           role-duration-seconds: 1800
       - name: Apply exact versioned plan after approval
         run: |
-          set -euo pipefail
-          umask 077
+          source .github/release-diagnostics.sh
           bucket="custodian-poc-$ACCOUNT-$AWS_REGION-cicd-state"
-          work="$(mktemp -d)"
-          trap 'rm -rf "$work"' EXIT
+          stage="Validate saved plan key and digest format"
           [[ "$PLAN_KEY" =~ ^plans/runtime/[0-9]+-[0-9]+/release\.tfplan$ && "$PLAN_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          stage="Download exact plan version"
           aws s3api get-object --bucket "$bucket" --key "$PLAN_KEY" --version-id "$PLAN_VERSION" --expected-bucket-owner "$ACCOUNT" "$work/release.tfplan" >/dev/null
+          stage="Saved plan checksum mismatch"
           test "$(sha256sum "$work/release.tfplan" | cut -d' ' -f1)" = "$PLAN_DIGEST"
+          stage="Settings changed since plan. Request a new plan"
           test "$SCAN_REVISION" = "$CONFIG_VERSION"
+          stage="Check existing runtime state in S3"
           aws s3api head-object --bucket "$bucket" --key state/runtime.tfstate --expected-bucket-owner "$ACCOUNT" >/dev/null
-          terraform -chdir=infra init -input=false -lockfile=readonly -backend-config="bucket=$bucket" -backend-config=key=state/runtime.tfstate -backend-config="region=$AWS_REGION" -backend-config=use_lockfile=true -backend-config=encrypt=true >"$work/init.log" 2>&1 || { echo 'Backend initialization failed'; exit 1; }
+          stage="Initialize Terraform backend"
+          terraform -chdir=infra init -input=false -lockfile=readonly -backend-config="bucket=$bucket" -backend-config=key=state/runtime.tfstate -backend-config="region=$AWS_REGION" -backend-config=use_lockfile=true -backend-config=encrypt=true -no-color >"$work/error.log" 2>&1
           # The application owns image_uri. Its earlier release can refresh
           # code metadata in both plans, so compare reviewed and current drift
           # rather than rejecting the expected image metadata difference.
           refresh_status=0
-          terraform -chdir=infra plan -refresh-only -input=false -no-color -lock-timeout=60s -detailed-exitcode -out="$work/refresh.tfplan" >"$work/drift.log" 2>&1 || refresh_status=$?
-          [[ $refresh_status == 0 || $refresh_status == 2 ]] || { echo 'Failed refresh; investigate privately'; exit 1; }
+          stage="Refresh drift before apply"
+          terraform -chdir=infra plan -refresh-only -input=false -no-color -lock-timeout=60s -detailed-exitcode -out="$work/refresh.tfplan" >"$work/error.log" 2>&1 || refresh_status=$?
+          [[ $refresh_status == 0 || $refresh_status == 2 ]] || fail_release "$refresh_status"
+          : > "$work/error.log"
+          stage="Inspect saved plan privately"
           terraform -chdir=infra show -json "$work/release.tfplan" | jq -S '(.resource_drift // []) | sort_by(.address)' > "$work/reviewed-drift.json"
+          stage="Inspect saved plan privately"
           terraform -chdir=infra show -json "$work/refresh.tfplan" | jq -S '(.resource_drift // []) | sort_by(.address)' > "$work/current-drift.json"
+          stage="Compare reviewed and current drift"
           cmp -s "$work/reviewed-drift.json" "$work/current-drift.json" || { echo 'Live drift changed after review; prepare a new plan'; exit 1; }
-          terraform -chdir=infra apply -input=false -no-color -lock-timeout=60s "$work/release.tfplan" >"$work/apply.log" 2>&1 || { echo 'Terraform apply failed; reconcile privately before retrying'; exit 1; }
-          terraform -chdir=infra plan -input=false -no-color -lock-timeout=60s -detailed-exitcode >"$work/verify.log" 2>&1 || { echo 'Post-deployment plan requires review'; exit 1; }
+          stage="Terraform apply. Reconcile privately before retrying"
+          terraform -chdir=infra apply -input=false -no-color -lock-timeout=60s "$work/release.tfplan" >"$work/error.log" 2>&1
+          stage="Terraform runtime plan"
+          stage="Check Terraform convergence after apply"
+          terraform -chdir=infra plan -input=false -no-color -lock-timeout=60s -detailed-exitcode >"$work/error.log" 2>&1
           printf 'Release ID: %s\nReviewed plan applied and Terraform convergence verified.\n' "$RELEASE_ID" >> "$GITHUB_STEP_SUMMARY"
