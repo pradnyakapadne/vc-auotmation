@@ -53,7 +53,7 @@ def code(exc):
     return type(exc).__name__
 
 
-def command(argv, cwd=ROOT, env=None, timeout=90):
+def command(argv, cwd=ROOT, env=None, timeout=90, *, allow_empty_state=False):
     trace("Running " + Path(argv[0]).name + " " + argv[1].split("/")[0])
     try:
         result = subprocess.run(
@@ -64,6 +64,8 @@ def command(argv, cwd=ROOT, env=None, timeout=90):
     if result.returncode:
         # Avoid exposing YAML, role session names, plan contents and identity details in logs.
         message = result.stderr.decode(errors="replace")
+        if allow_empty_state and result.returncode == 1 and message.strip().startswith("No state file was found!"):
+            return ""
         status = re.search(r"HTTP (\d{3})", message)
         if status:
             raise Stop(f"GitHub HTTP {status[1]}") from None
@@ -764,12 +766,17 @@ def terraform(folder, env, phase, *flags):
     """Approve the exact saved plan and refuse unreviewed changes or deletes."""
 
     def tf(*params):
-        return command(["terraform", *params], cwd=folder, env=env, timeout=1200)
+        # The first S3 state is written by the ECR apply. The caller has already
+        # checked the bucket owner, region, missing runtime state and absence of a lock.
+        return command(
+            ["terraform", *params], cwd=folder, env=env, timeout=1200,
+            allow_empty_state=phase == "repository" and params == ("state", "list", "-no-color"),
+        )
 
     tf("init", "-input=false", "-lockfile=readonly", *flags)
     tf("validate", "-no-color")
     state = (
-        set(tf("state", "list").splitlines())
+        set(tf("state", "list", "-no-color").splitlines())
         if phase != "foundation" or (folder / "terraform.tfstate").exists()
         else set()
     )
