@@ -1,5 +1,16 @@
 # How the client scanner works
 
+[Open the two-page architecture file](Cloud_Custodian_Architecture.drawio) in draw.io using **File > Open From > Device**. Choose a tab at the bottom. Click a service to move its icon, double-click a label to edit it and drag a connector end to reconnect it. Keep the editable file when sharing a PDF. The diagram uses the built-in AWS library and [AWS architecture symbols](https://aws.amazon.com/architecture/icons/).
+
+## Page 1 | Scan and email
+
+![Inventory and report delivery](Scan_and_email.png)
+
+Start on the left. With a separately enabled schedule, EventBridge Scheduler calls Lambda at the local time in the private file. The dashed line shows this optional trigger. A separately approved manual invocation can start the same scanner. The function runs in Mumbai. It reads inventory through AWS service APIs in the approved locations. EC2 illustrates one of the groups. The outside recipient receives the consolidated message.
+
+The solid lines below Lambda show three different jobs. CloudWatch Logs records what happened during execution. Inventory calls collect resources and tags. CloudTrail supplies available evidence when an owner is missing. Inventory can succeed even when the history lookup has no useful result.
+
+
 ## From AWS inventory to the inbox
 
 1. A client-approved invocation starts the Lambda function. A schedule can invoke it later once separately enabled. A successful deployment can sit idle.
@@ -14,18 +25,26 @@ Suppose a volume shows Terraform under creation method, a missing owner and an u
 
 For a partial scan look at coverage errors before counting compliance. If a region timed out or a resource lacks a tag API, missing information needs investigation. Operational state such as running or attached cannot establish whether a resource is actually used. A truncated report may omit individual rows while preserving the observed totals.
 
-## Common terms
 
-| Term | Plain meaning |
-|---|---|
-| IAM role | A named set of AWS permissions that an approved caller can use temporarily. |
-| OIDC | The sign-in method GitHub uses to prove which release job is requesting AWS access. |
-| Trust subject | The exact repository and environment the IAM role accepts. |
-| Terraform state | Terraform's private link between each resource definition and its actual AWS object. |
-| Plan / apply | Preview a specific proposed change, then make the approved change. |
-| ECR / digest | AWS stores the scanner's container image in ECR. The digest identifies the exact image contents. |
-| IaC | Infrastructure as code. For example, a Terraform module or CloudFormation stack. |
-| CloudTrail | AWS event history used to look for who created a resource and which tool they used. |
-| SES | The service that delivers the report to approved addresses. |
+## Page 2 | Build and deployment
 
-For component names, open the [repository map](../README.md). For the original design, consult the [historical architecture](poc/02_Architecture_Guide.md).
+![Release and runtime infrastructure](Build_and_deployment.png)
+
+Follow the two rows separately. The top row supplies software. The lower row creates and maintains the AWS resources that run it.
+
+1. **Access.** A protected GitHub job supplies a short-lived identity token. AWS checks the exact repository and environment against an IAM role's trust policy. The image, preview and apply jobs each have their own role.
+2. **Foundation.** The first operator runs Terraform locally for `infra/cicd`. The operator safeguards this local state. The installer uses the new private S3 bucket for runtime state and creates the ECR repository before the first upload.
+3. **Package.** The reviewed build combines the scanner code, private YAML, catalog, dependencies and template. The publisher uploads it to ECR. The digest identifies the exact package. Lambda receives the image by digest.
+4. **Runtime.** During first setup the local installer creates Lambda and its permissions, log group and disabled schedule. On subsequent releases, the infrastructure workflow manages runtime settings. The application workflow switches the image independently. This is why the diagram separates deployment from scanning.
+5. **Consistency.** Before listing anything Lambda checks the account, home region and packaged YAML plus catalog revision against its environment. A mismatch stops the scan before reporting. Use the [combined change sequence](05_GitHub_Workflows.md#plan-and-apply-infrastructure) for either file.
+
+## Where the information lives
+
+| Location | Information | Who needs it |
+|---|---|---|
+| Private ECR repository | Image containing application code and private settings | Build administrators and Lambda |
+| Local foundation state and private S3 runtime state | The installation record and managed AWS objects | Trusted Terraform operators |
+| CloudWatch Logs | Execution timing and troubleshooting evidence | Operations team |
+| Client mailbox | Findings, resource identifiers and possible contacts | Approved recipients |
+
+The scanner does not save reports to the Terraform bucket. The scan role reads inventory and sends through SES. The scheduler role can start the scanner. Release permissions belong to the GitHub jobs. See [the repository map](03_Repository_Guide.md) to find each definition and [the glossary](07_Glossary.md) for terms.

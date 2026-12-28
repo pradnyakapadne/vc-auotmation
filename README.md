@@ -1,6 +1,6 @@
 # AWS resource ownership scanner
 
-[Client documentation](docs/README.md) | [First deployment guide](FIRST-DEPLOYMENT.md) · [Bootstrap CLI](bootstrap.py) · [Example configuration](config.yaml) · [Resource catalog](policies.yml)
+[Client documentation](docs/README.md) | [First deployment guide](docs/FIRST-DEPLOYMENT.md) · [Bootstrap CLI](bootstrap.py) · [Example configuration](config.yaml) · [Resource catalog](policies.yml)
 
 A single-account Cloud Custodian scanner checks the selected regions and eligible global resources, then sends one ownership report through SES. The HTML and plain-text sections show coverage, operational state, likely creation method and review actions. Existing tags are preserved. Uncertain ownership and infrastructure-as-code findings require human review.
 
@@ -26,4 +26,4 @@ Open the ignored `report.md` for findings and a command derived from the results
 | infra/ | ECR, Lambda, logs, SES permissions and disabled scheduling. |
 | .github/workflows/ | Approved image publication, digest deployments and reviewed infrastructure updates. |
 
-The client repository uses a clean snapshot. [POC reference materials](docs/poc/README.md) are labeled historical. For a running installation, follow the [operations guide](docs/06_Operations_Guide.md). Keep private settings, plans and state out of version control.
+For the running scanner, see the [workflow decision table](docs/05_GitHub_Workflows.md), [configuration reference](docs/04_Configuration_Guide.md) and [architecture diagram](docs/Cloud_Custodian_Architecture.drawio). Keep private reports, settings, plans and state outside Git.

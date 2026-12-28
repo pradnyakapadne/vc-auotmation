@@ -1,0 +1,300 @@
+<mxfile host="app.diagrams.net">
+  <diagram id="01" name="Scan and email">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1520" pageHeight="870" background="#ffffff" guides="1" connect="1" arrows="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="section" value="AWS   /   RESOURCE OWNERSHIP                                      01" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#00788C;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="45" y="22" width="990" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="How the ownership email reaches the team" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=34;fontColor=#161E2D;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="45" y="50" width="1400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="One AWS account   /   One Lambda function   /   Report only" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=18;fontColor=#414D5C;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="45" y="104" width="1410" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="account" value="" style="rounded=0;strokeColor=#232F3E;fillColor=none;strokeWidth=2;dashed=0;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="1180" height="570" as="geometry" />
+        </mxCell>
+        <mxCell id="accounttitle" value="AWS Cloud   /   Client account" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#232F3E;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="56" y="169" width="1148" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="region" value="" style="rounded=0;strokeColor=#008099;fillColor=none;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="65" y="218" width="1125" height="498" as="geometry" />
+        </mxCell>
+        <mxCell id="regiontitle" value="Region   /   Asia Pacific (Mumbai)   ap-south-1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#008099;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="81" y="227" width="1093" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="read" value="" style="rounded=0;strokeColor=#62778C;fillColor=none;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="353" y="516" width="815" height="188" as="geometry" />
+        </mxCell>
+        <mxCell id="readtitle" value="Regional and global inventory APIs" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#62778C;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="628" y="525" width="520" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="timer" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.eventbridge_scheduler;fillColor=#E7157B;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="176" y="304" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="timername" value="EventBridge Scheduler" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="83" y="380" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="timerdesc" value="Daily timer&#10;Disabled at installation" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="77" y="406" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="fn" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="534" y="304" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="fnname" value="AWS Lambda" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="441" y="380" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="fndesc" value="Cloud Custodian + Python&#10;Checks the configured owner tag" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="435" y="406" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="mail" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.simple_email_service;fillColor=#E7157B;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="986" y="304" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="mailname" value="Amazon SES" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="893" y="380" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="maildesc" value="Sends one report&#10;HTML and plain text" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="887" y="406" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="team" value="To" style="rounded=1;arcSize=10;strokeColor=none;fillColor=#232F3E;fontColor=#FFFFFF;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1326" y="304" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="teamname" value="Review team" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1233" y="380" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="teamdesc" value="Checks coverage first&#10;Routes findings to owners" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1227" y="406" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="logs" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudwatch_logs;fillColor=#E7157B;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="146" y="557" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="logsname" value="CloudWatch Logs" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="53" y="633" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="logsdesc" value="Invocation and error logs" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="47" y="659" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="inventory" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ec2;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="534" y="557" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="inventoryname" value="Selected AWS services" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="441" y="633" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="inventorydesc" value="Example: Amazon EC2&#10;Read resources and tags" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="435" y="659" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="trail" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.cloudtrail;fillColor=#E7157B;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="986" y="557" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="trailname" value="AWS CloudTrail" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="893" y="633" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="traildesc" value="Creation evidence for&#10;supported cases" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="887" y="659" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="invoke" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=1;" parent="1" edge="1" source="timer" target="fn" value="Invoke if enabled">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="send" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;" parent="1" edge="1" source="fn" target="mail" value="Send report">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="deliver" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;" parent="1" edge="1" source="mail" target="team" value="Deliver">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="list" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" parent="1" edge="1" source="fndesc" target="inventory" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="472" />
+              <mxPoint x="460" y="472" />
+              <mxPoint x="460" y="591" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="evidence" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" parent="1" edge="1" source="fndesc" target="trail" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="472" />
+              <mxPoint x="911" y="472" />
+              <mxPoint x="911" y="591" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="logging" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;exitX=0.5;exitY=1;entryX=0;entryY=0.5;" parent="1" edge="1" source="fndesc" target="logs" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="568" y="472" />
+              <mxPoint x="278" y="472" />
+              <mxPoint x="278" y="591" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="base" value="" style="rounded=0;fillColor=#F0F5FA;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="45" y="765" width="1430" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="foot" value="Solid arrows show the caller and destination. The dashed arrow is optional. An approved manual invocation can also start Lambda.&#10;Global checks run once. An uncertain creator stays unresolved. The scanner leaves tags unchanged." style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#203850;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="64" y="773" width="1380" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="02" name="Build and deployment">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageWidth="1520" pageHeight="870" background="#ffffff" guides="1" connect="1" arrows="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="section" value="AWS   /   RESOURCE OWNERSHIP                                      02" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=14;fontColor=#00788C;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="45" y="22" width="990" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="title" value="How an approved release reaches Lambda" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=34;fontColor=#161E2D;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="45" y="50" width="1400" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="GitHub Actions builds the package. Terraform manages AWS settings. Each deployment has a separate approval." style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=18;fontColor=#414D5C;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="45" y="104" width="1410" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="ci" value="" style="rounded=0;strokeColor=#64748B;fillColor=none;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="300" height="572" as="geometry" />
+        </mxCell>
+        <mxCell id="cititle" value="Outside AWS" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#64748B;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="56" y="169" width="268" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="acct" value="" style="rounded=0;strokeColor=#232F3E;fillColor=none;strokeWidth=2;dashed=0;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="375" y="160" width="1105" height="572" as="geometry" />
+        </mxCell>
+        <mxCell id="accttitle" value="AWS Cloud   /   Client account" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#232F3E;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="391" y="169" width="1073" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="reg" value="" style="rounded=0;strokeColor=#008099;fillColor=none;strokeWidth=2;dashed=1;dashPattern=6 4;" vertex="1" parent="1">
+          <mxGeometry x="670" y="214" width="780" height="500" as="geometry" />
+        </mxCell>
+        <mxCell id="regtitle" value="Region   /   Asia Pacific (Mumbai)   ap-south-1" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#008099;fontStyle=1;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="686" y="223" width="748" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="gh" value="Git" style="rounded=1;arcSize=10;strokeColor=none;fillColor=#232F3E;fontColor=#FFFFFF;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="156" y="285" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="ghname" value="GitHub Actions" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="63" y="361" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ghdesc" value="Reviewed main commit&#10;Private YAML from secret" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="57" y="387" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="role" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.identity_and_access_management;fillColor=#DD344C;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="488" y="285" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="rolename" value="AWS IAM" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="395" y="361" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="roledesc" value="OIDC trust and scoped roles&#10;Temporary job access" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="389" y="387" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="ecr" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.ecr;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="802" y="285" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="ecrname" value="Amazon ECR" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="709" y="361" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="ecrdesc" value="Private scanner image&#10;Identified by digest" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="703" y="387" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="scanner" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.lambda;fillColor=#ED7100;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1246" y="285" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="scannername" value="AWS Lambda" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1153" y="361" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="scannerdesc" value="Runs the reviewed package&#10;See the scan page" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1147" y="387" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="pc" value="CLI" style="rounded=1;arcSize=10;strokeColor=none;fillColor=#232F3E;fontColor=#FFFFFF;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="156" y="540" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="pcname" value="Installer workstation" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="63" y="616" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="pcdesc" value="First setup and private&#10;foundation state" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="57" y="642" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="tf" value="TF" style="rounded=1;arcSize=10;strokeColor=none;fillColor=#232F3E;fontColor=#FFFFFF;fontSize=21;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="488" y="540" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="tfname" value="Terraform" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="395" y="616" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="tfdesc" value="Local first install or&#10;reviewed runtime update" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="389" y="642" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="bucket" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.s3;fillColor=#7AA116;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="802" y="540" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="bucketname" value="Amazon S3" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="709" y="616" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="bucketdesc" value="Runtime state and&#10;versioned release plans" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="703" y="642" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="schedule" value="" style="shape=mxgraph.aws4.resourceIcon;resIcon=mxgraph.aws4.eventbridge_scheduler;fillColor=#E7157B;strokeColor=#FFFFFF;aspect=fixed;outlineConnect=0;" vertex="1" parent="1">
+          <mxGeometry x="1246" y="540" width="68" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="schedulename" value="EventBridge Scheduler" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#162338;fontStyle=1;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1153" y="616" width="254" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="scheduledesc" value="Schedule configuration&#10;Separate activation approval" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="1147" y="642" width="266" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="auth" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;" parent="1" edge="1" source="gh" target="role" value="OIDC">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="push" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;" parent="1" edge="1" source="role" target="ecr" value="Publish role">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="code" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;" parent="1" edge="1" source="ecr" target="scanner" value="Image by digest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="setup" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;" parent="1" edge="1" source="pc" target="tf" value="Bootstrap">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="plan" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" parent="1" edge="1" source="roledesc" target="tf" value="">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="save" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=0;" parent="1" edge="1" source="tf" target="bucket" value="State">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="manage" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" parent="1" edge="1" source="tf" target="schedule" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="614" y="574" />
+              <mxPoint x="614" y="702" />
+              <mxPoint x="1110" y="702" />
+              <mxPoint x="1110" y="574" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="update" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;endFill=1;strokeWidth=2;strokeColor=#44576B;labelBackgroundColor=#ffffff;fontColor=#27415C;fontSize=15;dashed=1;exitX=0.5;exitY=1;entryX=0.5;entryY=1;" parent="1" edge="1" source="roledesc" target="scannerdesc" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="522" y="480" />
+              <mxPoint x="1280" y="480" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="settings" value="Plan and apply roles   /   Runtime settings" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#232F3E;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="648" y="449" width="394" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="roledetail" value="Terraform permissions" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#45566B;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="530" y="486" width="218" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="timerlabel" value="Manage timer" style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=15;fontColor=#232F3E;fontStyle=0;align=center;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="910" y="668" width="175" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="base" value="" style="rounded=0;fillColor=#F0F5FA;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="45" y="765" width="1430" height="68" as="geometry" />
+        </mxCell>
+        <mxCell id="foot" value="Solid arrows show identity, package and state flow. Dashed arrows show infrastructure control. Terraform runs on the workstation or GitHub runner.&#10;First setup creates ECR before publication. Later image switches use the approved application job. S3 holds deployment records only." style="text;html=0;whiteSpace=wrap;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#203850;fontStyle=0;align=left;verticalAlign=middle;" vertex="1" parent="1">
+          <mxGeometry x="64" y="773" width="1380" height="50" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
