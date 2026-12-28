@@ -21,7 +21,7 @@ Start with the symptom. If the email is hard to read, open the template. If a se
 | Example request | Files or settings to review | Next step |
 |---|---|---|
 | Change the subject or layout | Report renderer and HTML template | Publish the image, then switch Lambda after approval. |
-| Add an approved recipient | Private YAML, GitHub secret and SES permissions | Coordinate the image and runtime revision. |
+| Add an approved recipient | Private YAML, GitHub secret and SES verification | Publish and deploy the image after the one-time migration. |
 | Include another supported group | Private selection, catalog variants and role permissions | Review inventory access and run the combined release process. |
 | Change which GitHub job can assume a role | Foundation trust and protected environment | Obtain separate foundation review before changing trust. |
 

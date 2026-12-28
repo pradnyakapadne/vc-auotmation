@@ -1,5 +1,4 @@
 """One scheduled Cloud Custodian scan, read-only creator review and SES report."""
-import hashlib
 import logging
 import os
 import re
@@ -19,6 +18,7 @@ from c7n.policy import PolicyCollection
 from c7n.resources import load_resources
 from c7n.utils import jmespath_search, reset_session_cache
 
+from src.configuration import infrastructure_revision
 from src.ownership import CREATION, error_code, missing, resolve_creator, tag_readable, tag_value
 from src.report import render, state
 
@@ -299,9 +299,9 @@ def handler(event, context):
     config = load_config()
     aws, report = config["aws"], config["report"]
     account, region = aws["account_id"], aws["home_region"]
-    revision = hashlib.sha256(CONFIG.read_bytes() + POLICIES.read_bytes()).hexdigest()
+    revision = infrastructure_revision(config, POLICIES.read_bytes())
     if (os.environ["ACCOUNT_ID"] != account or os.environ["AWS_REGION"] != region
-            or os.environ["SCAN_REVISION"] != revision):
+            or os.environ["INFRA_REVISION"] != revision):
         raise PermissionError("Deployment settings differ from the reviewed image")
     session = boto3.Session(region_name=region)
     if session.client("sts", config=SDK).get_caller_identity()["Account"] != account:

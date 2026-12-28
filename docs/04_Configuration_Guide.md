@@ -12,7 +12,7 @@
 | `config.yaml` inside the ECR image | Lambda for every invocation | The build puts the secret into the image. Lambda keeps using the deployed image until a new release. Limit access to image downloads. |
 | [policies.yml](../policies.yml) | Scanner and Terraform | Maps group names to resource types, scope and read permissions. Change the selection in the private YAML for groups already supported. |
 
-Use spaces for indentation. Keep every key once. Each dash adds one list item. Lists must contain at least one unique, nonempty value and no duplicates. Use plain `true` or `false` for switches. Put quotes around account numbers and entries beginning with `@`. Save as UTF-8 without a byte-order mark, LF line endings and one final newline. The revision includes the exact bytes of the YAML followed by the catalog. Even reformatting can require a coordinated release.
+Use spaces for indentation. Keep every key once. Each dash adds one list item. Lists must contain at least one unique, nonempty value and no duplicates. Use plain `true` or `false` for switches. Put quotes around account numbers and entries beginning with `@`. Save as UTF-8 without a byte-order mark, LF line endings and one final newline. The image revision includes the exact YAML bytes and catalog. The infrastructure revision includes only account and regions, selected services, schedule and catalog. Recipient, sender, owner tag key, approved owner domains and email-display changes use an application publish and deploy.
 
 ## Complete sample
 
@@ -153,6 +153,12 @@ Under **Settings > Secrets and variables > Actions**, select **Secrets** for the
 
 Keep the repository name, environment names, role trust, Docker dependencies, Terraform state location and IAM policy definitions in the reviewed deployment files. AWS sign-in uses the operator profile or a temporary job role. A password, access key, GitHub token or private key never belongs in the image. A new YAML key needs a supported code change before it can be used.
 
+## One-time migration to application-only email updates
+
+Publish an image from the new main commit, then review and apply the Terraform changes before deploying that digest. The plan grants SendEmail for the account's Mumbai identity wildcard and replaces SCAN_REVISION with INFRA_REVISION. Expected changes are the scanner role policy and Lambda environment. Review any additional changes before approval. Keep scans paused during this transition. The previous image expects the old environment key, so invocation can fail until the new image deploys. A rollback to an image from before this migration requires a matching infrastructure rollback.
+
+After migration, a recipient or sender edit requires an updated CLIENT_CONFIG_YAML, image publication and deployment. The role permits any SES identity in the home region and account. SES still requires verified senders and, while in the sandbox, eligible verified recipients. An image can therefore deliver to a newly configured address without a matching IAM list.
+
 ## Change a recipient safely
 
 1. Obtain the current approved private file. Confirm the account and the mailbox's permission to receive resource details. Back up the prior version privately.
@@ -172,6 +178,6 @@ gh repo view --json nameWithOwner,visibility
 cmd.exe /d /c "gh secret set CLIENT_CONFIG_YAML < config.private.yaml"
 ~~~
 
-5. Follow [the release steps](05_GitHub_Workflows.md). Publish, review the plan, apply the approved changes, then deploy the matching digest. The updated recipient takes effect on the next approved scan after successful release. Verify receipt in the new mailbox and record it privately.
+5. After the one-time migration below, follow [the release steps](05_GitHub_Workflows.md). Publish and deploy the matching digest. Terraform is needed when account or regions, selected services, schedule, catalog or infrastructure definitions change. The updated recipient takes effect on the next approved scan after successful release. Verify receipt in the new mailbox and record it privately.
 
 Compare validation rules in [the Lambda loader](../src/handler.py), ownership checks in [ownership.py](../src/ownership.py) and output in [report.py](../src/report.py).

@@ -18,7 +18,7 @@ The scanner has already been installed. Record the approved release digest and c
 |---|---|
 | Read-only readiness review | Run preflight from a clean client checkout and inspect the latest private report. Existing client roles and Lambda should be recognized. |
 | Application or email layout update | Review the client commit, publish through the application workflow, record the verified digest, then obtain separate deployment approval. |
-| YAML, catalog or Terraform update | Compare the private settings with the approved secret. If the revision changes, coordinate a matching image and infrastructure plan. Approve the exact private plan before the image switch. Avoid scheduled runs during the transition. |
+| YAML, catalog or Terraform update | Compare the private settings with the approved secret. When account, region, service, schedule or catalog settings change, coordinate the image and infrastructure plan. Recipient, sender and owner-review setting edits use publish and deploy after migration. Approve the exact private plan before the image switch. Avoid scheduled runs during the transition. |
 | Email missing | Check the invocation logs, Mumbai SES health, sandbox recipient eligibility, sender permissions and mailbox filters. Check for an earlier send before requesting a repeat run. |
 | GitHub cannot assume a role | Compare the repository subject and exact environment name with IAM, branch restrictions and approval settings. Check token audience. |
 | Error while applying | Preserve state and the release ID. Inspect the failed phase privately. Confirm any changes that succeeded before resuming. |
@@ -44,7 +44,7 @@ The scanner has a 900-second limit. A timeout calls for a scope and runtime revi
 |---|---|---|
 | No scheduled invocation | EventBridge Scheduler in Mumbai, group, state, expression, time zone, Lambda target and invocation role | Confirm whether a run was actually due. A disabled timer is normal at installation. |
 | Scheduler tried, function did not start | Invocation permission, function status, throttling and errors in the expected time window | Resolve the start failure before considering a retry. |
-| Start followed by a settings error | Lambda configuration and the last Terraform and application summaries | A configuration mismatch requires the correct paired release. A retry with identical settings will fail again. |
+| Start followed by a settings error | Lambda configuration and the last Terraform and application summaries | An infrastructure revision mismatch requires the matching Terraform and image release. A retry with identical settings will fail again. |
 | Timeout or partial inventory | CloudWatch Logs, elapsed time, service type, region, denied operations and remaining lookup time | Separate access errors from time pressure. A narrower approved scan may be appropriate. |
 | Sender rejected or no delivery | SES identity in Mumbai, sending status, sandbox eligibility, approved recipients and mail filters | A send accepted by SES still needs inbox confirmation. |
 | Two similar messages | Compare request IDs, observation times, actual timer entries, earlier manual runs and retry history | Record whether these were two invocations or two deliveries before authorizing any further send. |

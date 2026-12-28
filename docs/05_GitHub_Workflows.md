@@ -12,11 +12,16 @@
 | First installation | Use local preflight and deploy, then Application **publish**, then local finish with the digest. | Stop after creation. Any first scan needs its own approval. |
 | Python code or email design only, same settings and permissions | Application **publish**, then separately **deploy**. | Confirm the deployed digest. |
 | Runtime Terraform only, such as log retention | Infrastructure **plan**, review, then **apply** if approved. | Check the actual job results. No image build for a Terraform-only change. |
-| Private YAML or policies.yml, even a recipient or time change | **Publish** the matching image, **plan** and **apply** the runtime changes, then **deploy** that image. | Arrange an approved pause for scans until both revisions match. |
+| Recipient, sender, owner review rules or report-display setting, after migration | Update the private secret, **publish**, then **deploy**. | Confirm SES verification and the new image digest. |
+| Account, regions, services, schedule or policies.yml | **Publish** the image, review the Terraform **plan** and **apply**, then **deploy**. | Arrange an approved pause until infrastructure and image match. |
 | Foundation roles, trust or state bucket | Request a separate operator review of `infra/cicd/` and its private state. | The runtime job targets `infra/` only. |
 | Restore previous code with identical settings | Application **rollback** using the earlier verified digest. | Check the previous and restored digests. |
 
 A Docker image is the sealed package containing Python, Cloud Custodian, the email template, catalog and private settings. **Publish** puts that package in Amazon ECR, the image store. **Deploy** tells an existing Lambda which package to use next. **Terraform** controls the function settings, permissions, logs and timer. A successful release does not send a test email.
+
+## First release of the SES wildcard and revision change
+
+Follow the [migration procedure](04_Configuration_Guide.md#one-time-migration-to-application-only-email-updates) once. Publish first, apply the reviewed Terraform plan, then deploy. Images from before the migration require the previous environment and cannot be used directly for rollback. Later recipient-only releases use publish and deploy.
 
 ## Before clicking Run workflow
 
@@ -28,7 +33,7 @@ A Docker image is the sealed package containing Python, Cloud Custodian, the ema
 
 ## Worked example | Change only the email layout
 
-Suppose the team approves larger headings in the email template. After review, merge the template change. Check the application validation job on that exact main commit. In an approved release window choose `publish` and leave `image_digest` empty. Record the verified digest. The existing Lambda still has the earlier layout. After separate approval, choose `deploy` and enter that digest. Check the previous and new values in the job summary. The next authorized email should show the larger headings. If the request also changes the recipient list, follow the combined settings procedure instead.
+Suppose the team approves larger headings in the email template. After review, merge the template change. Check the application validation job on that exact main commit. In an approved release window choose `publish` and leave `image_digest` empty. Record the verified digest. The existing Lambda still has the earlier layout. After separate approval, choose `deploy` and enter that digest. Check the previous and new values in the job summary. The next authorized email should show the larger headings. After the one-time migration, recipient changes follow the same publish and deploy sequence. Update the private secret before publication.
 
 ## Publish an image
 
@@ -44,14 +49,14 @@ Suppose the team approves larger headings in the email template. After review, m
 2. Wait for validation. Authorize `vc-terraform-plan` only for the proposed plan. The job checks the account and existing state, reads AWS and compares it with the desired settings. If there are no differences, **apply** is skipped. Check why if you expected a change.
 3. When changes exist, read the addresses and actions in **Summary**. Record the private plan key, version, SHA256 and release ID. A reviewer with authorized private access must obtain that exact S3 version, verify its checksum and inspect it with `terraform show` in the matching initialized operator directory. Keep all output private. Check the schedule, target, email access, permissions, cost and any unexpected resource changes. The workflow blocks deletion and replacement plans.
 4. **Stop here for a preview only.** Reject the waiting apply job or cancel the pending run after recording the review. For an approved change select **Review deployments**, choose `vc-terraform-apply` and approve that job in the same run. Plan and apply share one workflow. The second job retrieves the saved version and checks its checksum and configuration revision.
-5. Confirm **apply** succeeded. If the packaged YAML or catalog changed, continue directly to the matching image deployment in the approved window. During this gap Lambda can reject scans because the packaged files differ from the new settings. Enabling a timer can trigger an invocation during this gap. Arrange an approved quiet window first.
+5. Confirm **apply** succeeded. If infrastructure-related YAML settings or the catalog changed, continue directly to the matching image deployment in the approved window. During this gap Lambda can reject scans because the packaged files differ from the new settings. Enabling a timer can trigger an invocation during this gap. Arrange an approved quiet window first.
 
 ## Deploy an existing image or roll back
 
-1. Return to **Application CI and approved release** on **main**. Select `deploy` for the verified image for this commit, or `rollback` for a reviewed earlier image with the same settings and catalog.
+1. Return to **Application CI and approved release** on **main**. Select `deploy` for the verified image for this commit, or `rollback` for a reviewed earlier image with the same infrastructure settings and catalog.
 2. Paste only the verified `sha256:...` into `image_digest`. Omit the repository address, tag, quotes and spaces. Request separate approval in `vc-image-publish` for the Lambda change.
 3. The job checks ECR, the scanner's 900-second timeout, image package type and configuration revision. Deployment also checks the commit tag. It updates Lambda code, waits and compares the resulting digest with the approved one.
-4. Save the previous and deployed digests from **Summary**. For a rollback across settings revisions, first recover the exact prior private YAML and catalog through a reviewed change and realign Terraform. Verify region, access and recipients before switching. A code rollback alone cannot restore permissions or a schedule.
+4. Save the previous and deployed digests from **Summary**. For a rollback across infrastructure revisions, first recover the exact prior private YAML and catalog through a reviewed change and realign Terraform. Verify region, access and recipients before switching. A code rollback alone cannot restore permissions or a schedule.
 5. After all jobs finish, return `AWS_RELEASE_ENABLED` to `false`. Log the outcome and next scheduled time. Use the [verification checklist](08_Report_and_Verification.md) for the next authorized run.
 
 ## When something looks wrong

@@ -25,7 +25,7 @@
 | IAM role / trust | A role grants permissions. Its trust policy controls who can use them. |
 | Docker image / ECR | The packaged scanner and its private AWS storage location. |
 | Commit / digest | A commit identifies reviewed source. A digest identifies the exact published image. Save both. |
-| Configuration revision | A checksum of the packaged YAML and policy catalog. Lambda compares it with the infrastructure setting before scanning. |
+| Configuration revision | The image revision identifies all packaged YAML and catalog bytes. The infrastructure revision identifies account, region, service, schedule and catalog settings. Lambda compares the infrastructure revision before scanning. |
 | Lambda | The AWS function that runs the packaged scanner when invoked. |
 | Terraform plan / apply | A preview of proposed AWS changes, followed by the authorized execution of that preview. |
 | State | Terraform's private record matching definitions to real resources. The foundation and runtime have separate records. |

@@ -36,7 +36,7 @@ Follow the two rows separately. The top row supplies software. The lower row cre
 2. **Foundation.** The first operator runs Terraform locally for `infra/cicd`. The operator safeguards this local state. The installer uses the new private S3 bucket for runtime state and creates the ECR repository before the first upload.
 3. **Package.** The reviewed build combines the scanner code, private YAML, catalog, dependencies and template. The publisher uploads it to ECR. The digest identifies the exact package. Lambda receives the image by digest.
 4. **Runtime.** During first setup the local installer creates Lambda and its permissions, log group and disabled schedule. On subsequent releases, the infrastructure workflow manages runtime settings. The application workflow switches the image independently. This is why the diagram separates deployment from scanning.
-5. **Consistency.** Before listing anything Lambda checks the account, home region and packaged YAML plus catalog revision against its environment. A mismatch stops the scan before reporting. Use the [combined change sequence](05_GitHub_Workflows.md#plan-and-apply-infrastructure) for either file.
+5. **Consistency.** Before listing anything Lambda checks the account, home region and infrastructure settings plus catalog revision against its environment. A mismatch stops the scan before reporting. Use the [combined change sequence](05_GitHub_Workflows.md#plan-and-apply-infrastructure) for infrastructure settings or catalog changes. Recipient and sender edits use application publication and deployment after the one-time migration.
 
 ## Where the information lives
 

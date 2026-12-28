@@ -1,9 +1,16 @@
 locals {
-  poc      = "custodian-poc"
-  config   = yamldecode(file("${path.module}/../config.yaml"))
-  region   = local.config.aws.home_region
-  revision = sha256(join("", [for filename in ["config.yaml", "policies.yml"] : file("${path.module}/../${filename}")]))
-  account  = local.config.aws.account_id
+  poc    = "custodian-poc"
+  config = yamldecode(file("${path.module}/../config.yaml"))
+  region = local.config.aws.home_region
+  revision = sha256(join("", [
+    jsonencode({
+      aws      = local.config.aws
+      schedule = local.config.schedule
+      services = local.config.services
+    }),
+    file("${path.module}/../policies.yml")
+  ]))
+  account = local.config.aws.account_id
 }
 
 resource "aws_ecr_repository" "scanner" {
@@ -55,7 +62,7 @@ resource "aws_lambda_function" "scanner" {
   environment {
     variables = {
       ACCOUNT_ID       = local.account
-      SCAN_REVISION    = local.revision
+      INFRA_REVISION   = local.revision
       AWS_MAX_ATTEMPTS = "2"
       AWS_RETRY_MODE   = "standard"
     }

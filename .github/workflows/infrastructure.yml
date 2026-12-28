@@ -2,10 +2,10 @@ name: Infrastructure CI and approved Terraform deployment
 on:
   push:
     branches: [main]
-    paths: ['infra/**', 'config.yaml', 'policies.yml', '.github/workflows/infrastructure.yml', '.github/release-diagnostics.sh']
+    paths: ['infra/**', 'src/configuration.py', 'config.yaml', 'policies.yml', '.github/workflows/infrastructure.yml', '.github/release-diagnostics.sh']
   pull_request:
     branches: [main]
-    paths: ['infra/**', 'config.yaml', 'policies.yml', '.github/workflows/infrastructure.yml', '.github/release-diagnostics.sh']
+    paths: ['infra/**', 'src/configuration.py', 'config.yaml', 'policies.yml', '.github/workflows/infrastructure.yml', '.github/release-diagnostics.sh']
   workflow_dispatch:
     inputs:
       diagnostic_only:
@@ -84,6 +84,8 @@ jobs:
           [[ "$region" =~ ^[a-z]{2}-[a-z]+(-[a-z]+)?-[0-9]+$ ]]
           stage="Compute configuration and policy revision"
           revision=$(cat config.yaml policies.yml | sha256sum | cut -d' ' -f1)
+          infra_revision=$(yq -o=json config.yaml | python -c 'import json, sys; from pathlib import Path; from src.configuration import infrastructure_revision; print(infrastructure_revision(json.load(sys.stdin), Path("policies.yml").read_bytes()))')
+          printf 'INFRA_REVISION=%s\n' "$infra_revision" >> "$GITHUB_ENV"
           printf 'AWS_REGION=%s\nSCAN_REVISION=%s\n' "$region" "$revision" >> "$GITHUB_ENV"
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
         with:
@@ -197,6 +199,8 @@ jobs:
           [[ "$region" =~ ^[a-z]{2}-[a-z]+(-[a-z]+)?-[0-9]+$ ]]
           stage="Compute configuration and policy revision"
           revision=$(cat config.yaml policies.yml | sha256sum | cut -d' ' -f1)
+          infra_revision=$(yq -o=json config.yaml | python -c 'import json, sys; from pathlib import Path; from src.configuration import infrastructure_revision; print(infrastructure_revision(json.load(sys.stdin), Path("policies.yml").read_bytes()))')
+          printf 'INFRA_REVISION=%s\n' "$infra_revision" >> "$GITHUB_ENV"
           printf 'AWS_REGION=%s\nSCAN_REVISION=%s\n' "$region" "$revision" >> "$GITHUB_ENV"
       - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
         with:
