@@ -81,6 +81,7 @@ Lambda:
   - lambda:GetEventSourceMapping
   - lambda:ListEventSourceMappings
   - lambda:ListFunctions
+  - lambda:ListLayerVersions
   - lambda:ListLayers
   - lambda:ListTags
   - tag:GetResources

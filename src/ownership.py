@@ -46,7 +46,18 @@ CREATION = {
     "app-elb-target-group": ("CreateTargetGroup", "elasticloadbalancing", "responseElements.targetGroups[].targetGroupArn", "TargetGroupArn", None),
 }
 
-OPTIONAL_TAGS = {"ec2", "ebs", "ebs-snapshot", "elastic-ip", "eks", "eks-nodegroup"}
+UNSUPPORTED_TAGS = {
+    "rrset": "Tag the parent hosted zone.",
+    "ecr-image": "Tag the parent ECR repository.",
+    "event-rule-target": "Tag the parent EventBridge rule.",
+    "rest-account": "Account settings have no independent owner tag.",
+    "rest-resource": "Tag the parent API.",
+    "apigwv2-route": "Tag the parent API.",
+    "log-metric": "Tag the parent log group.",
+    "launch-template-version": "Tag the parent launch template.",
+}
+
+OPTIONAL_TAGS = {"ec2", "ebs", "ebs-snapshot", "elastic-ip", "eks", "eks-nodegroup", "vpc", "subnet", "security-group", "secrets-manager"}
 
 
 def error_code(exc):
@@ -183,8 +194,30 @@ def resolve_creator(kind, resource, account, domains, trail, deadline, cache, th
         return "Unknown", error
     matches = {e["eventID"]: e for e in events if matched_event(
         e, spec, resource, account, trail.meta.region_name, now)}
+    launch_inferred = False
+    if not matches and kind == "ebs":
+        created = utc(resource.get("CreateTime"))
+        attachments = resource.get("Attachments", [])
+        if created and len(attachments) == 1:
+            attachment = attachments[0]
+            attached = utc(attachment.get("AttachTime"))
+            if attached and abs((attached - created).total_seconds()) <= 120:
+                launch_events, launch_error = creation_events(trail, "RunInstances", deadline, cache, throttle)
+                if launch_error:
+                    return "Unknown", launch_error
+                for candidate in launch_events:
+                    occurred = utc(candidate.get("eventTime"))
+                    if (attachment.get("InstanceId") and occurred
+                            and abs((created - occurred).total_seconds()) <= 120
+                            and matched_event(candidate, CREATION["ec2"],
+                                              {"InstanceId": attachment["InstanceId"]},
+                                              account, trail.meta.region_name, now)):
+                        matches[candidate["eventID"]] = candidate
+                launch_inferred = bool(matches)
     if len(matches) != 1:
         return "Unknown", "No unique creation event. Confirm who manages it."
+    if launch_inferred:
+        return "Associated instance launch (inferred)", "Volume creation and attachment coincide with one instance launch. Confirm the managing team; this is not a verified volume creator."
     event = next(iter(matches.values()))
     identity = event.get("userIdentity") or {}
     agent = str(event.get("userAgent", "")).lower()

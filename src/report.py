@@ -6,7 +6,6 @@ from string import Template
 from zoneinfo import ZoneInfo
 
 TEMPLATE = Template((Path(__file__).resolve().parent.parent / "email-template.html").read_text(encoding="utf-8"))
-MAX_REPORT_BYTES = 1_000_000
 
 
 def state(kind, resource):
@@ -30,71 +29,30 @@ def state(kind, resource):
         return "not-applicable"
     return "unknown"
 def render(config, observed, sources, rows):
-    aws, report = config["aws"], config["report"]
-    key = config["ownership"]["tag_key"]
-    stamp = observed.astimezone(ZoneInfo(config["schedule"]["timezone"]))
-    regions = ", ".join(aws["regions"] + (["global"] if aws["include_global"] else []))
-    counts = Counter(r["initial"] for r in rows)
-    coverage = Counter(s["status"] for s in sources.values())
-    issues = [r for r in rows if r["initial"] != "compliant"]
-    errors = [f"{name} · {s['status']} · {s['reason']}" for name, s in sources.items() if s["status"] != "complete"]
-    partial = not sources or errors or counts["unknown"] or any(r["reason"].startswith("lookup-") for r in issues)
+    counts = Counter(row["initial"] for row in rows)
+    complete = sum(source["status"] == "complete" for source in sources.values())
+    issues = counts["missing"] + counts["unknown"]
+    partial = (not sources or complete != len(sources) or counts["unknown"]
+               or any(row["reason"].startswith("lookup-") for row in rows))
     status = "Partial" if partial else "Complete"
-    subject = f"[AWS ownership] {status} | Review {len(issues)} | {aws['account_id']} | {stamp.date()}"
-    note = ("Some checks could not finish. Counts include only observed resources." if partial
-            else "Inventory completed. Review missing ownership separately.")
-    coverage_counts = f"{len(config['services'])} service groups selected. {coverage['complete']} of {len(sources)} resource and region checks complete."
-    lines = [subject, f"{stamp.isoformat()} | {regions} | {key} | Report only", note,
-             f"{len(rows)} resources seen, {counts['compliant']} with owner, {counts['missing']} missing, {counts['unknown']} unverified.",
-             coverage_counts, "No tags changed.", "Ownership findings"]
-    chunks = {"ownership_rows": [], "coverage_rows": [], "operational_rows": []}
-    size, omitted = 0, 0
-
-    def add(section, cells):
-        nonlocal size, omitted
-        cells = [" ".join(str(value).split())[:512] for value in cells]
-        plain = " | ".join(cells)
-        if section == "ownership_rows":
-            html = '<tr style="vertical-align:top;background:#f4f8fb">' + "".join(
-                '<td style="border-bottom:2px solid white">' + escape(cell) + "</td>" for cell in cells) + "</tr>"
-        else:
-            html = "<div>" + escape(plain) + "</div>"
-        size += len(html.encode()) + len(plain.encode()) + 2
-        if size > MAX_REPORT_BYTES:
-            omitted += 1
-            return
-        chunks[section].append(html)
-        lines.append(plain)
-
-    for row in sorted(issues, key=lambda r: r["initial"] != "unknown"):
-        owner = "Unverified" if row["initial"] == "unknown" else "Missing"
-        reason = row["reason"]
-        if reason.startswith("lookup-"):
-            reason = f"Creation check incomplete ({reason}). Review CloudTrail."
-        add("ownership_rows", [f"{row['kind']} / {row['id']} / {row['region']}", row["method"], owner,
-                               f"Unresolved. {reason}"])
-    if not issues:
-        add("ownership_rows", ["No findings in observed resources.", "", "", ""])
-    lines.append("Coverage and errors")
-    for error in errors or ["No inventory errors reported."]:
-        add("coverage_rows", [error])
-    lines.append("Operational status")
-    states = Counter((r["kind"], r["region"], r["state"]) for r in rows
-                     if r["state"] not in ("unknown", "not-applicable"))
-    if report["include_running_resources"] and states:
-        for (kind, region, state_name), count in sorted(states.items()):
-            add("operational_rows", [kind, region, state_name, count])
-    else:
-        add("operational_rows", ["No operational details included."])
-    truncation = f"{omitted} lines omitted for size. Totals include all observed resources." if omitted else ""
-    lines.extend([truncation, "Created through is an estimate. Unknown means missing or conflicting evidence.",
-                  "Confirm who manages unresolved resources. Update IaC owners in deployment code."])
-    values = dict(account=aws["account_id"], observed=stamp.strftime("%d %b %Y %H:%M %Z"), regions=regions,
-                  key=key, mode="Report only", status=status, coverage_note=note, total=len(rows),
-                  compliant=counts["compliant"], review=len(issues), existing=counts["compliant"],
-                  missing=counts["missing"], unknown=counts["unknown"], unresolved=len(issues),
-                  remaining=counts["missing"], final_unknown=counts["unknown"], coverage_counts=coverage_counts,
-                  truncation_note=truncation)
-    html = TEMPLATE.substitute({k: escape(str(v)) for k, v in values.items()},
-                               **{k: "".join(v) for k, v in chunks.items()})
-    return subject, "\n".join(lines), html, status
+    stamp = observed.astimezone(ZoneInfo(config["schedule"]["timezone"]))
+    subject = f"[AWS ownership] {status} | Review {issues} | {config['aws']['account_id']} | {stamp.date()}"
+    values = {
+        "account": config["aws"]["account_id"],
+        "observed": stamp.strftime("%d %b %Y %H:%M %Z"),
+        "regions": ", ".join(config["aws"]["regions"] + (["global"] if config["aws"]["include_global"] else [])),
+        "status": status, "total": len(rows), "compliant": counts["compliant"],
+        "missing": counts["missing"], "unknown": counts["unknown"],
+        "unsupported": counts["unsupported"], "complete": complete, "checks": len(sources),
+    }
+    plain = "\n".join([
+        subject, f"{values['observed']} | {values['regions']}",
+        f"Resources {len(rows)} | Owner present {counts['compliant']} | Missing {counts['missing']} | Unverified {counts['unknown']} | Unsupported {counts['unsupported']}",
+        f"Coverage {complete} of {len(sources)} checks complete.",
+        "Open the attached Excel report for all resources, coverage errors and reviewer comments.",
+        "Read Summary first, then filter All resources by tag status. Unsupported items are excluded from the missing-owner count.",
+        "Created through is evidence for review. Inferred instance-launch association is labelled explicitly.",
+        "Report only. No resource tags were changed.",
+    ])
+    html = TEMPLATE.substitute({key: escape(str(value)) for key, value in values.items()})
+    return subject, plain, html, status

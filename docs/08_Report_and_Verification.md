@@ -1,39 +1,38 @@
-# Read the email and verify a run
+# Read the Excel ownership report
 
-Use an existing approved email first. A release job, a successful Lambda invocation and a message in the inbox answer three different questions. Start with the message the user actually received.
+The email gives account, observation time, coverage and ownership totals. Open its XLSX attachment for the detail. The report describes resources actually observed during that run.
 
-## Read from top to bottom
+## Workbook tabs
 
-1. **Subject.** Check the account, date and review count. Compare the observation time and regions with the expected window. A forwarded email might refer to an older run.
-2. **Coverage.** Complete means the inventory checks finished for the selected scope. Partial means some information is incomplete. Check errors, unreadable tags and creation-lookup failures. A zero count on a partial report cannot prove there are no resources.
-3. **Ownership totals.** Resources seen consist of those with a value, missing a value or unverified. Review combines missing and unverified. The report-only scanner leaves those values as it found them.
-4. **Findings.** Read the resource type, ID and region together. Use the creation method and reason as evidence. Check a suggested contact before assigning ownership.
-5. **Coverage errors and operational status.** Route failed reads to the operator. Resource state describes what the service returned at scan time. If lines were omitted for size, use the totals and request an approved narrower review if necessary.
+| Tab | How to use it |
+|---|---|
+| Summary | Confirm account, time, regions, tag key, counts and completed checks. |
+| All resources | Filter region, type and tag status. Read owner, state, creation method, related resource and Comments / next step together. Existing owners are included. |
+| Coverage | Find failed, partial or unscanned checks and their reason. Incomplete checks cannot establish compliance. |
+| Read me | Explain status labels and handling of incomplete creation evidence. |
+
+The workbook freezes its header, wraps details, alternates row backgrounds and filters detail tabs. All values are text. Resource names beginning with equals signs cannot execute formulas.
+
+## Interpret the statuses
+
+- **Compliant** means the configured owner tag has a nonblank value. Confirm current responsibility when needed.
+- **Missing** means readable tags contain no nonblank owner value.
+- **Unknown** means tag access could not be established. Review the permission or supported read path.
+- **Unsupported** means the object has no independent tag path in AWS or the native scanner manager. Review the parent named in its comments. These rows are excluded from missing-owner and unresolved-owner counts.
+- **Partial** means coverage or attribution checks were incomplete. Inspect Coverage before drawing conclusions.
 
 ## Example to explain in a meeting
 
-Suppose the scanner observes 20 resources. Sixteen have an owner, three have a missing value and one has tags it cannot read. **Four items need review.** The report is partial because one check is uncertain. The three missing tags and the unreadable tag need different follow-up.
+For example, a readable untagged VPC shows Missing. A denied tag read shows Unknown. A Route 53 record set shows Unsupported with a parent-hosted-zone instruction. A tagged EC2 shows Compliant in All resources.
 
-| Example finding | What to do |
-|---|---|
-| Volume, missing, Terraform | Ask the module maintainer to review its tag inputs. A later deployment could overwrite a console edit. |
-| Instance, missing, likely console SSO | Ask the suggested creator who currently manages the instance. Confirm management method with the team. |
-| Bucket, unverified | Ask whether the scanner could read the tag set and confirm bucket location. Avoid assuming it is unowned. |
-| Unknown creator | Check older deployment records and the service team. Preserve uncertainty if evidence is incomplete. |
+## Creation evidence
 
-## Collect evidence for an approved run
+CreateVolume is checked first for EBS. A volume created and attached close to exactly one successful instance launch may show Associated instance launch (inferred). This is a lead for review. Creation history cannot establish the current owner or whether the object was later imported into IaC. Older or unsupported events can remain unresolved.
 
-Use the client's existing evidence first. For any new AWS verification or invocation, agree on scope, permission, five-day cost and delivery impact before proceeding.
+## Verify an approved run
 
-| Check | Evidence of success | If it differs |
-|---|---|---|
-| Release | Approved commit, expected Lambda image digest, matching revision and account | Reconcile the [release record](05_GitHub_Workflows.md) before starting a scan. |
-| Invocation | Mumbai Lambda log stream for the correct time, request ID and report status | Look for startup or timeout errors. A failed invocation can still have attempted delivery. |
-| Delivery | Intended mailbox received the expected subject, timestamp, readable table and reading instructions | Check SES and mailbox filtering before another send. |
-| Inventory | A small approved sample agrees with the resource IDs, tag spelling and scope observed at that time | Document gaps by type and region. Account for resources that changed after the scan. |
-| No writes | Reviewed report-only settings, role permissions and unchanged tags on the authorized sample | Escalate unexpected writes for investigation. |
-| Recurrence | Actual timer state, local time and next planned observation agree with the approval | A first manual run provides no evidence of scheduled delivery. |
+Match account, release digest and observation time with the approved execution. Check delivery, download the attachment and confirm it opens without repair warnings. Compare an approved resource sample with the console. Confirm totals include every resource row, unsupported items are separated and Coverage describes gaps.
 
-## Record the outcome privately
+Record request ID, release ID, observation time, receipt time, counts, errors and reviewers in private client records. Live tests, new resources, tag writes and retry emails require the appropriate approval. A successful manual run does not prove scheduled delivery.
 
-Record the release ID, observation time with time zone, request ID, email receipt time, complete checks versus expected checks, observed totals, remaining gaps and the person responsible for each. Mark checks without evidence as **pending**. Keep resource IDs, emails and screenshots in the client's restricted records. Use [operations](06_Operations_Guide.md) to investigate problems.
+The scanner remains report only. POC infrastructure owner tags are defined in Terraform and take effect when the authorized stacks are applied.

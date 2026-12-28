@@ -29,6 +29,10 @@ Start with the symptom. If the email is hard to read, open the template. If a se
 
 Suppose the client asks for a new email column. First check whether the data already exists in `src/handler.py`. Follow the field into `src/report.py` and both email formats. If the change is purely presentation, use the application release. If it needs a new permission, review that permission and the runtime plan too. Use the [workflow decision table](05_GitHub_Workflows.md#choose-your-task).
 
+## Excel attachment
+
+src/workbook.py creates Summary, All resources, Coverage and Read me worksheets using the Python standard library. Cells are explicit text and cannot execute formulas supplied through tags or resource names. The HTML template contains the short summary. The handler sends it with an XLSX attachment using SES SendRawEmail.
+
 ## Private working files
 
 The approved private YAML, bootstrap reports, saved plans, local state and target markers belong to the operator. Preserve the foundation backup even after installation. Git holds the definitions. The backup records which actual objects those definitions manage. A new checkout alone cannot recover the foundation state.

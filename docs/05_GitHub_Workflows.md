@@ -71,3 +71,12 @@ Suppose the team approves larger headings in the email template. After review, m
 | Deployment succeeded, inbox empty | Check whether a scan was due. Inspect the last approved invocation and delivery evidence before requesting another scan. |
 
 Source files: [application.yml](../.github/workflows/application.yml) and [infrastructure.yml](../.github/workflows/infrastructure.yml). GitHub help: [manual runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) and [reviewing deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/review-deployments).
+
+
+## Release with Excel attachments and inventory corrections
+
+Publish an image from the reviewed main commit. Review and apply the runtime Terraform plan, then deploy the published digest. Runtime permissions add SES SendRawEmail, Lambda ListLayerVersions and only the global S3 ListMultiRegionAccessPoints API in us-west-2. The catalog change updates INFRA_REVISION. Maintain an approved quiet window between apply and deploy.
+
+Runtime default tags add owner = pradnyakapadne@gmail.com to Terraform-managed POC objects. The separate infra/cicd provider defines the same tag, but the GitHub runtime workflow does not apply that foundation stack. Its owner must run a separate private foundation plan and apply to tag the state bucket and GitHub roles. Preserve the foundation state. Obtain approval for that AWS change.
+
+After release, run only an approved verification scan and confirm both the brief email and the Excel attachment arrive. SES sandbox rules and Gmail sender authentication can still affect delivery or trust warnings.

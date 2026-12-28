@@ -1,4 +1,5 @@
 """One scheduled Cloud Custodian scan, read-only creator review and SES report."""
+from email.message import EmailMessage
 import logging
 import os
 import re
@@ -19,8 +20,9 @@ from c7n.resources import load_resources
 from c7n.utils import jmespath_search, reset_session_cache
 
 from src.configuration import infrastructure_revision
-from src.ownership import CREATION, error_code, missing, resolve_creator, tag_readable, tag_value
+from src.ownership import UNSUPPORTED_TAGS, CREATION, error_code, missing, resolve_creator, tag_readable, tag_value
 from src.report import render, state
+from src.workbook import workbook
 
 LOG = logging.getLogger(__name__)
 CONFIG = Path(__file__).resolve().parent.parent / "config.yaml"
@@ -180,6 +182,11 @@ def validate(path=CONFIG):
 
 
 def inventory(manager, kind, session, region, deadline=None):
+    if kind == "s3-access-point-multi":
+        # This global S3 Control API is served only from Oregon.
+        control = session.client("s3control", region_name="us-west-2", config=SDK)
+        return control.get_paginator("list_multi_region_access_points").paginate(
+            AccountId=manager.config.account_id).build_full_result().get("AccessPoints", [])
     if kind != "s3":
         return manager.resources()
     # Restrict ListBuckets before making any bucket-specific call.
@@ -204,7 +211,9 @@ def inventory(manager, kind, session, region, deadline=None):
 def row_for(kind, resource, manager, key, scope):
     model = manager.get_model()
     identifier = jmespath_search(model.id, resource)
-    if kind == "rest-stage":
+    if kind == "lambda-layer":
+        identifier = resource.get("LayerVersionArn") or identifier
+    elif kind == "rest-stage":
         identifier = f"{resource['restApiId']}/{resource['stageName']}"
     elif kind == "launch-template-version":
         identifier = f"{resource['LaunchTemplateId']}:{resource['VersionNumber']}"
@@ -219,13 +228,31 @@ def row_for(kind, resource, manager, key, scope):
     if not identifier:
         raise ValueError("Missing identifier")
     owner = tag_value(resource, key)
-    if not tag_readable(kind, resource) or (owner is not None and not isinstance(owner, str)):
+    unsupported = UNSUPPORTED_TAGS.get(kind)
+    if (not unsupported and "Tags" not in resource and "tags" not in resource
+            and not resource.get("c7n:DeniedMethods")
+            and not manager.action_registry.get("tag")
+            and not getattr(model, "universal_taggable", False)):
+        unsupported = "No independent tag support in the native scanner manager. Review the parent resource or managing team."
+    if kind == "resolver-rule" and resource.get("Id") == "rslvr-autodefined-rr-internet-resolver":
+        unsupported = "AWS-managed resolver rule. Review the VPC owner."
+    if unsupported:
+        status = "unsupported"
+    elif not tag_readable(kind, resource) or (owner is not None and not isinstance(owner, str)):
         status = "unknown"
     else:
         status = "missing" if missing(owner) else "compliant"
-    return {"kind": kind, "id": str(identifier), "region": scope, "owner": owner, "initial": status,
-            "method": "Unknown", "reason": "Verify tag access or tag support." if status == "unknown" else "",
-            "state": state(kind, resource)}
+    related = resource.get("c7n:parent-id") or resource.get("repositoryName") or resource.get("restApiId") or ""
+    if kind == "ebs":
+        related = ", ".join(a.get("InstanceId", "") for a in resource.get("Attachments", []))
+    return {
+        "kind": kind, "id": str(identifier), "region": scope,
+        "name": str(resource.get("Name") or resource.get("name") or tag_value(resource, "Name") or ""),
+        "related": str(related), "owner": owner, "initial": status,
+        "method": "Unknown",
+        "reason": unsupported or ("Verify tag access or tag support." if status == "unknown" else ""),
+        "state": state(kind, resource),
+    }
 
 
 def scan(config, deadline, observed):
@@ -268,7 +295,7 @@ def scan(config, deadline, observed):
                         if row["initial"] == "missing":
                             # Retain only evidence fields. Lambda metadata may contain sensitive settings.
                             spec = CREATION.get(kind)
-                            keys = {"Tags", "tags"}
+                            keys = {"Tags", "tags", "Attachments", "CreateTime", "VolumeId"}
                             if spec:
                                 keys.add(spec[3].split(".")[0])
                                 if spec[4]:
@@ -314,9 +341,21 @@ def handler(event, context):
         sources = {"Inventory": {"status": "failed", "count": None, "reason": error_code(exc)}}
         rows = []
     subject, plain, html, status = render(config, observed, sources, rows)
-    session.client("ses", config=SDKConfig(retries={"total_max_attempts": 1}, connect_timeout=5, read_timeout=15)).send_email(
-        Source=report["sender"], Destination={"ToAddresses": report["recipients"]},
-        Message={"Subject": {"Data": subject, "Charset": "UTF-8"},
-                 "Body": {"Text": {"Data": plain, "Charset": "UTF-8"}, "Html": {"Data": html, "Charset": "UTF-8"}}})
+    message = EmailMessage()
+    message["Subject"] = subject
+    message["From"] = report["sender"]
+    message["To"] = ", ".join(report["recipients"])
+    message.set_content(plain)
+    message.add_alternative(html, subtype="html")
+    message.add_attachment(
+        workbook(config, observed, sources, rows),
+        maintype="application",
+        subtype="vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        filename=f"aws-ownership-{account}-{observed:%Y-%m-%d}.xlsx")
+    raw = message.as_bytes()
+    if len(raw) > 10_000_000:
+        raise ValueError("Report attachment exceeds the SES v1 message limit. Reduce the approved scan scope.")
+    session.client("ses", config=SDKConfig(retries={"total_max_attempts": 1}, connect_timeout=5, read_timeout=15)).send_raw_email(
+        Source=report["sender"], Destinations=report["recipients"], RawMessage={"Data": raw})
     LOG.info("report sent status=%s resources=%d", status, len(rows))
     return {"status": status, "resources": len(rows), "auto_tagged": 0}

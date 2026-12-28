@@ -56,3 +56,14 @@ For an unexpected delivery, first notify the client operator and restrict distri
 For a bad code release, compare the previous working digest and settings with the current ones. Use the [rollback instructions](05_GitHub_Workflows.md#deploy-an-existing-image-or-roll-back). For a failed Terraform apply, preserve the saved plan version, state and the last confirmed changes. The state owner should compare actual resources with the private record before approving another plan.
 
 [Installer troubleshooting](FIRST-DEPLOYMENT.md#troubleshooting) | [Architecture](02_Architecture_Guide.md) | [Handover](09_Handover.md)
+
+
+## Partial inventory and the Excel attachment
+
+Open Summary, then Coverage. Filter All resources for missing or unknown tags. Unsupported refers to a resource without independent tagging support or a native manager with no tag path; comments identify the parent review. It is excluded from missing-owner totals. A genuine failed tag read remains unknown.
+
+For newly created EBS volumes, the scanner tries CreateVolume first. A tightly timed attachment to exactly one successful instance launch is shown as inferred. It cannot establish a verified volume creator and never authorizes tagging.
+
+The Lambda layer investigation reproduced implicitDeny for lambda:ListLayerVersions. The policy includes that discovery API. The S3 global lookup reproduced PermanentRedirect in us-east-1 and succeeded in us-west-2. Only the MRAP list API uses the Oregon endpoint. Regional inventory scope is configured separately.
+
+The attachment is generated in memory and sent through SES SendRawEmail. Messages exceeding the SES v1 10 MB encoded size limit fail explicitly; reduce the approved scope before retrying. Attachment contents include resource IDs and owner values, so restrict recipients and mailbox retention.

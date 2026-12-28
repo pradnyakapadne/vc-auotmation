@@ -16,7 +16,7 @@ resource "aws_iam_role_policy" "scanner" {
       { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.scanner.arn}:*" },
       { Effect = "Allow", Action = "cloudtrail:LookupEvents", Resource = "*",
       Condition = { StringEquals = { "aws:RequestedRegion" = local.evidence_regions } } },
-      { Effect = "Allow", Action = "ses:SendEmail",
+      { Effect = "Allow", Action = ["ses:SendEmail", "ses:SendRawEmail"],
       Resource = "arn:aws:ses:${local.region}:${local.account}:identity/*" }
     ],
     length(local.inventory_reads) > 0 ? [{
@@ -24,8 +24,12 @@ resource "aws_iam_role_policy" "scanner" {
       Condition = { StringEquals = { "aws:RequestedRegion" = local.config.aws.regions } }
     }] : [],
     local.config.aws.include_global && length(local.global_reads) > 0 ? [{
-      Effect    = "Allow", Action = local.global_reads, Resource = "*",
+      Effect    = "Allow", Action = setsubtract(local.global_reads, ["s3:ListMultiRegionAccessPoints"]), Resource = "*",
       Condition = { StringEquals = { "aws:RequestedRegion" = "us-east-1" } }
+    }] : [],
+    local.config.aws.include_global && contains(local.config.services, "S3") ? [{
+      Effect    = "Allow", Action = "s3:ListMultiRegionAccessPoints", Resource = "*",
+      Condition = { StringEquals = { "aws:RequestedRegion" = "us-west-2" } }
     }] : [],
     contains(local.config.services, "APIGateway") ? [{
       Effect   = "Allow", Action = "apigateway:GET",
