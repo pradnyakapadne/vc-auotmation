@@ -952,7 +952,7 @@ def first_install(checks):
             region=checks.region,
             use_lockfile="true",
             encrypt="true",
-            expected_bucket_owner=checks.account,
+            allowed_account_ids=json.dumps([checks.account]),
         ).items()
     ]
     if args.operation == "deploy":
