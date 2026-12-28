@@ -42,6 +42,190 @@ class Stop(Exception):
     pass
 
 
+class Pause(Stop):
+    """No approval was supplied for this saved plan."""
+
+    def __init__(self, phase, folder):
+        super().__init__(f"{phase}: paused before apply.")
+        self.phase = phase
+        self.folder = folder
+
+
+class TerraformFailure(Stop):
+    """Collect a safe trace, never the full plan, API payload or debug log."""
+
+    def __init__(self, step, exit_code, message):
+        self.step = step
+        self.exit_code = exit_code
+        self.phase = "operator"
+        self.trace = []
+        self.fix = (
+            "Review the failing step privately. Check the provider, account and state before retrying."
+        )
+        cause = "Terraform returned an unclassified error."
+        text = re.sub(r"\x1b\[[0-9;]*m", "", message)
+        for pattern, summary, fix in (
+            (
+                r"AccessDenied|not authorized|Forbidden|\b403\b",
+                "AWS denied access.",
+                "Check the deployment role and the named AWS action. An access denial does not mean a resource is missing.",
+            ),
+            (
+                r"state lock|ConditionalCheckFailed",
+                "Terraform could not lock state.",
+                "Confirm other runs have finished. Ask the state owner to inspect the lock. Never remove it blindly.",
+            ),
+            (
+                r"expiredtoken|SSO session|refresh cached credentials|InvalidClientTokenId",
+                "AWS session expired or invalid.",
+                "Run aws sso login --profile YOUR_PROFILE, then verify the caller account.",
+            ),
+            (
+                r"invalid backend configuration argument|unsupported argument",
+                "Unsupported Terraform option.",
+                "Check the pinned Terraform version and backend options. Keep the S3 ownership checks intact.",
+            ),
+            (
+                r"no state file was found|NoSuchKey|NoSuchBucket|state snapshot",
+                "Terraform could not locate the expected state.",
+                "Verify account, region, bucket and key. Recover the original state; do not start a new stack over existing resources.",
+            ),
+            (
+                r"InvalidParameterValueException|image .*not found|ImageNotFound",
+                "Invalid resource input or missing image.",
+                "Verify the approved image digest, region and resource arguments in the saved plan.",
+            ),
+            (
+                r"lock file|checksum|provider packages|provider registry|plugin cache",
+                "Provider installation or version check failed.",
+                "Check the pinned Terraform version, lockfile, registry access and provider cache. Keep the reviewed lockfile.",
+            ),
+            (
+                r"already exists|EntityAlreadyExists|BucketAlreadyOwnedByYou",
+                "An AWS name is already in use.",
+                "Confirm ownership and restore the correct Terraform records before proceeding.",
+            ),
+            (
+                r"timeout|timed out|no such host|connection refused|x509",
+                "Connectivity or certificate check failed.",
+                "Check DNS, VPN, proxy and certificates. Confirm AWS state if an apply was interrupted.",
+            ),
+        ):
+            if re.search(pattern, text, re.I):
+                cause, self.fix = summary, fix
+                break
+        for pattern in (
+            r'backend configuration argument "([a-z_0-9]+)"',
+            r"\bwith ((?:module\.[a-z0-9_]+\.)*(?:data\.)?aws_[a-z0-9_]+\.[a-z0-9_]+)",
+            r"\bon (?:[^ \n]+[/\\])?([a-zA-Z0-9_-]+\.tf line \d+)",
+            r"(?:perform: |action: )([a-z0-9-]+:[A-Za-z0-9]+)\b",
+            r"\b(AccessDeniedException|AccessDenied|ExpiredToken|InvalidClientTokenId|NoSuchBucket|NoSuchKey|EntityAlreadyExists|UnauthorizedOperation|InvalidParameterValueException|ThrottlingException)\b",
+        ):
+            for value in re.findall(pattern, text):
+                if (
+                    len(self.trace) < 6
+                    and len(value) < 96
+                    and value not in self.trace
+                    and not re.search(r"\d{12}", value)
+                ):
+                    self.trace.append(value)
+        if "unclassified" in cause:
+            self.fix = {
+                "init": "Check the backend arguments, region and provider lock file, then verify access to the state bucket.",
+                "state": "Check the expected state key, operator permissions and the last successful apply. Do not create replacement state.",
+                "validate": "Check the resource and source line below in the reviewed checkout. Run terraform validate in the private working folder.",
+                "plan": "Inspect provider access, required inputs and existing infrastructure. Resolve discrepancies before requesting a new plan.",
+                "apply": "Stop. Reconcile the exact saved plan, partial resources and Terraform state before requesting another change.",
+                "show": "Confirm the saved plan belongs to this folder, CLI version and provider lockfile.",
+            }.get(step, self.fix)
+        if step == "init" and self.trace and "Unsupported" in cause:
+            cause += " Check " + self.trace[0] + "."
+        super().__init__(f"terraform {step} failed (exit {exit_code}). {cause}")
+
+
+def remedy(label, detail):
+    info = f"{label} {detail}".lower()
+    if "wrong origin" in info or "working tree" in info or "checkout" in info:
+        return "Check git status and git remote get-url origin. Keep private files ignored and synchronize the reviewed client main branch."
+    if "paused before apply" in info or "confirmation declined" in info:
+        return "Review the approved scope. Only enter the exact phrase displayed if the stage has approval."
+    if "lookup-" in info or "timedout" in info or "endpointconnection" in info:
+        return "Check VPN, proxy, endpoint access and the selected home region. Retry the read-only check."
+    if "terraform" in info and "timed out" in info:
+        return "Check account connectivity and state before restarting a timed-out operation."
+    if "operator interrupted" in info or "keyboardinterrupt" in info:
+        return (
+            "Check which phase completed and reconcile any partial apply with the client before resuming."
+        )
+    if (
+        "tokenretrieval" in info
+        or "expiredtoken" in info
+        or "ssotoken" in info
+        or "unauthorizedsso" in info
+    ):
+        return "Run aws sso login --profile YOUR_PROFILE. Verify the account with aws sts get-caller-identity --profile YOUR_PROFILE. Retry from this checkout."
+    if "profilenotfound" in info or "nocredentials" in info:
+        return "Run aws configure list-profiles. Use the exact approved name and renew its SSO session."
+    if "account mismatch" in info or "account boundary" in info:
+        return "Stop. Confirm all 12 digits with the client and compare the SSO profile, YAML and AWS_ACCOUNT_ID."
+    if "accessdenied" in info or "unauthorizedoperation" in info or "forbiddenexception" in info:
+        return "Ask the client to verify the listed API permission. Retry discovery with an approved read fallback only."
+    if "github access" in info or "github http" in info:
+        return "Check gh auth status and access to main. For HTTP 403 or 404 confirm repository permissions, required environments and secret metadata visibility."
+    if "secret" in info or label in ("CLIENT_CONFIG_YAML", "AWS_ACCOUNT_ID", "BOOTSTRAP_IMAGE_URI"):
+        return "Check repository Actions secrets and CLI metadata permissions. Set only missing names. The image URI is available after publish."
+    if "github" in info or label in ENVIRONMENTS or label == "AWS_RELEASE_ENABLED":
+        return "Run gh auth status. Check the repository, main, required reviewers, environment names and Actions settings in the deployment guide."
+    if "terraform state" in info or "terraform.tfstate" in info:
+        return "Check bucket access, expected state key and the last completed stage. Preserve the S3 and local records."
+    if "locked" in info or "state" in info or "existing" in info or "workspace" in info:
+        return "Keep the .bootstrap directory. Reconcile the saved state, bucket, account and active operator with the client. Do not delete resources or force-unlock."
+    if "image" in info or "digest" in info:
+        return "Compare the publish summary, current main revision and exact private YAML bytes with ECR. Use the approved digest."
+    if "terraform" in info:
+        return "Check the pinned CLI version and the private plan. Have the operator investigate before retrying."
+    if "yaml" in info or "config" in info:
+        return "Check indentation, field types and the quoted account against config.yaml. Keep scheduling and auto-tagging disabled."
+    if "not authorized" in info or "accessdenied" in info or "unauthorized" in info:
+        return "Confirm the specific account, service permission and approved operator profile. Do not grant administrator access just to clear this check."
+    if "offline" in info:
+        return "Run authenticated preflight with the private YAML and an approved profile."
+    return (
+        "Follow the evidence above. Verify the named prerequisite with the client, then repeat preflight."
+    )
+
+
+def blockers(rows, failure=None):
+    lines = ["## Blockers", ""]
+    for section, label, status, detail in rows:
+        if status not in ("BLOCK", "UNKNOWN"):
+            continue
+        lines += [f"### {section} / {label} ({status})", "", f"**What happened:** {detail}", ""]
+        if isinstance(failure, TerraformFailure) and section == "Operator action":
+            lines.extend(
+                [
+                    "**Terraform diagnostic** (filtered)",
+                    "",
+                    "~~~text",
+                    f"{failure.phase} -> terraform {failure.step} -> exit {failure.exit_code}",
+                    *failure.trace,
+                    "~~~",
+                    "",
+                    "**How to fix:** " + failure.fix,
+                    "",
+                ]
+            )
+            if failure.step == "apply":
+                lines.extend(
+                    ["An apply can leave resources behind. Check state and AWS before any retry.", ""]
+                )
+        else:
+            lines.extend(["**How to fix:** " + remedy(label, detail), ""])
+    if len(lines) == 2:
+        lines += ["No blocking checks recorded. Review any REVIEW items before proceeding.", ""]
+    return lines
+
+
 def trace(message):
     if args.debug:
         print("[debug]", message, file=sys.stderr)
@@ -60,17 +244,26 @@ def command(argv, cwd=ROOT, env=None, timeout=90, *, allow_empty_state=False):
             argv, cwd=cwd, capture_output=True, stdin=subprocess.DEVNULL, timeout=timeout, env=env
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
+        if argv[0] == "terraform" and isinstance(exc, subprocess.TimeoutExpired):
+            raise TerraformFailure(argv[1], "timeout", "Timed out") from None
         raise Stop(f"{argv[0]} unavailable or timed out ({code(exc)})") from None
     if result.returncode:
-        # Avoid exposing YAML, role session names, plan contents and identity details in logs.
+        # Never expose raw private settings, plan JSON or session details.
         message = result.stderr.decode(errors="replace")
-        if allow_empty_state and result.returncode == 1 and message.strip().startswith("No state file was found!"):
+        if (
+            allow_empty_state
+            and result.returncode == 1
+            and message.strip().startswith("No state file was found!")
+        ):
             return ""
+        if argv[0] == "terraform":
+            # Some providers emit diagnostics to stdout. Exclude show JSON, which can include private values.
+            if argv[1] in ("init", "validate", "plan", "apply", "state"):
+                message += "\n" + result.stdout.decode(errors="replace")
+            raise TerraformFailure(argv[1], result.returncode, message)
         status = re.search(r"HTTP (\d{3})", message)
         if status:
             raise Stop(f"GitHub HTTP {status[1]}") from None
-        if "Error acquiring the state lock" in message:
-            raise Stop("Terraform state locked. Confirm the other operator has finished.")
         raise Stop(f"{argv[0]} {argv[1]} failed (exit {result.returncode})")
     return result.stdout.decode("utf-8", errors="replace").strip()
 
@@ -635,7 +828,7 @@ class Preflight:
             row[0] == "Existing" and row[1] == "Lambda scanner" and row[2] == "FOUND" for row in self.rows
         ):
             return (
-                "Existing function detected. Use the reviewed maintenance workflows after verifying state.",
+                "Lambda already exists. Verify state and review docs/06_Operations_Guide.md. Skip first-install commands.",
                 "",
             )
         elif present.intersection({"Scanner logs", "Scheduler group", "scanner", "scheduler"}):
@@ -683,10 +876,29 @@ class Preflight:
         )
         return advice, command_line
 
-    def save(self):
+    def save(self, failure=None, completed=None):
         advice, cmd = self.next_command()
         issues = [f"{field} ({state})" for _, field, state, _ in self.rows if state in ("BLOCK", "UNKNOWN")]
         message = "Hold for review" if issues else "Ready for operator review"
+        if not issues and not cmd:
+            message = "Existing installation: verify state"
+        if isinstance(failure, Pause):
+            message = "Plan ready for review" if args.plan_only else "Approval paused"
+            advice = (
+                f"Review the {failure.phase} plan. No changes were applied for this stage. "
+                "Earlier approved stages remain in place. Repeat the command after approval to review a fresh plan."
+            )
+        elif failure:
+            advice = "Read Blockers below. Resolve the cause before repeating preflight."
+        elif completed:
+            message = "Initial ECR setup complete" if completed == "deploy" else "Runtime installed"
+            advice = (
+                "Approve publication separately. Run application.yml on main with operation publish, "
+                "set BOOTSTRAP_IMAGE_URI, then rerun preflight."
+                if completed == "deploy"
+                else "Review the deployed resources and obtain approval before invocation. Scheduling remains off."
+            )
+            cmd = ""
         lines = [
             "# AWS ownership | First deployment preflight",
             "",
@@ -701,8 +913,36 @@ class Preflight:
         ]
         if cmd:
             lines.extend(["~~~" + ("powershell" if os.name == "nt" else "bash"), cmd, "~~~", ""])
-        if issues:
-            lines.extend(["## Resolve before deployment", "", *["- " + label for label in issues], ""])
+        if isinstance(failure, Pause):
+            lines += [
+                "## Inspect your plan",
+                "",
+                "Run this locally. Keep the output private.",
+                "",
+                "~~~powershell",
+                f'terraform -chdir="{failure.folder}" show bootstrap.tfplan',
+                "~~~",
+                "",
+            ]
+        lines.extend(blockers(self.rows, failure))
+        if isinstance(failure, TerraformFailure):
+            lines.extend(
+                [
+                    "## Recovery",
+                    "",
+                    "Keep .bootstrap intact. Resource discovery above was recorded before deployment. "
+                    "Earlier approved stages may have completed. A failed init or plan does not apply the failed stage.",
+                    "",
+                    "Open [the troubleshooting guide](FIRST-DEPLOYMENT.md#troubleshooting) in the client checkout.",
+                    "",
+                ]
+            )
+        if any(state == "REVIEW" for _, _, state, _ in self.rows):
+            lines.extend(["## Operator review", ""])
+            lines.extend(
+                f"- **{name}**: {detail}" for _, name, state, detail in self.rows if state == "REVIEW"
+            )
+            lines.append("")
         lines.extend(
             [
                 "**NEW** means available for creation. **FOUND** requires a Terraform ownership check. "
@@ -718,7 +958,8 @@ class Preflight:
                     ["", "## " + section, "", "| Check | Result | Evidence or action |", "|---|---|---|"]
                 )
                 previous = section
-            lines.append(f"| {label} | **{status}** | {detail} |")
+            table_detail = detail.replace("|", " / ").replace("\n", " ")
+            lines.append(f"| {label} | **{status}** | {table_detail} |")
         lines += [
             "",
             "## Scope and cost",
@@ -749,6 +990,10 @@ class Preflight:
             )
         write_report(lines)
         print(message, "|", args.report)
+        if issues:
+            print("Blockers:", "; ".join(issues))
+            if isinstance(failure, TerraformFailure):
+                print("Recovery:", failure.fix)
         if cmd:
             print(advice, "\n" + cmd)
         return not issues
@@ -765,13 +1010,25 @@ def write_report(lines):
 def terraform(folder, env, phase, *flags):
     """Approve the exact saved plan and refuse unreviewed changes or deletes."""
 
-    def tf(*params):
+    def run_tf(*params):
         # The first S3 state is written by the ECR apply. The caller has already
         # checked the bucket owner, region, missing runtime state and absence of a lock.
         return command(
-            ["terraform", *params], cwd=folder, env=env, timeout=1200,
+            ["terraform", *params],
+            cwd=folder,
+            env=env,
+            timeout=1200,
             allow_empty_state=phase == "repository" and params == ("state", "list", "-no-color"),
         )
+
+    def tf(*params):
+        try:
+            return run_tf(*params)
+        except TerraformFailure as exc:
+            exc.phase = phase
+            raise
+        except Stop as exc:
+            raise Stop(f"{phase} / terraform {params[0]}: {exc}") from None
 
     tf("init", "-input=false", "-lockfile=readonly", *flags)
     tf("validate", "-no-color")
@@ -817,7 +1074,7 @@ def terraform(folder, env, phase, *flags):
     print(f"\n{phase} | region {env['AWS_REGION']} | {len(changed)} additions only")
     for res in changed:
         print("  +", res["address"])
-    print("Inspect privately in", folder, "with terraform show bootstrap.tfplan")
+    print(f'Inspect privately: terraform -chdir="{folder}" show bootstrap.tfplan')
     print(
         "Cost over five days: under USD 0.01 for initial idle infrastructure. No image publication or scan."
     )
@@ -835,7 +1092,7 @@ def terraform(folder, env, phase, *flags):
         or not sys.stdin.isatty()
         or input(f"After approval type {phrase} to apply: ") != phrase
     ):
-        raise Stop("Paused before apply. To resume, repeat the command and review the fresh plan.")
+        raise Pause(phase, folder)
     if hashlib.sha256(plan.read_bytes()).hexdigest() != fingerprint:
         raise Stop("Plan changed after review.")
     tf("apply", "-no-color", "-input=false", "-lock-timeout=60s", str(plan))
@@ -1070,12 +1327,24 @@ def main():
             return 2
         if args.operation != "preflight":
             first_install(checks)
+            checks.save(completed=args.operation)
         return 0
+    except Pause as pause:
+        checks.record("Operator action", pause.phase, "PAUSED", "Plan saved. Apply was not authorized.")
+        checks.save(failure=pause)
+        return 0 if args.plan_only else 1
     except (Exception, KeyboardInterrupt) as exc:
         detail = str(exc) if isinstance(exc, Stop) else code(exc)
+        if isinstance(exc, KeyboardInterrupt):
+            detail = "Operator interrupted the command. Check for partial work before retrying."
+        if not checks and isinstance(exc, FileNotFoundError):
+            detail = "Private configuration file not found. Copy config.yaml to config.private.yaml and edit the private copy."
         if checks:
-            checks.record("Operator action", "Stopped", "BLOCK", detail)
-            checks.save()
+            label = (
+                f"{exc.phase} / terraform {exc.step}" if isinstance(exc, TerraformFailure) else "Stopped"
+            )
+            checks.record("Operator action", label, "BLOCK", detail)
+            checks.save(failure=exc)
         else:
             write_report(
                 [
@@ -1083,7 +1352,13 @@ def main():
                     "",
                     "**Blocked**",
                     "",
-                    f"Configuration check failed ({detail}). Review the private YAML and required tools.",
+                    "## Blockers",
+                    "",
+                    "### Private configuration or tools",
+                    "",
+                    f"**What happened:** {detail}",
+                    "",
+                    "**How to fix:** " + remedy("Configuration", detail),
                     "",
                     "Retry: python bootstrap.py preflight --config config.private.yaml --profile YOUR_PROFILE",
                 ]
