@@ -1,202 +1,139 @@
-# Costing guide for the AWS ownership scanner
+# Costing guide
 
-Reviewed on 29 December 2026. All amounts are USD before tax, credits and discounts. A planning month is 30 days and a year is 365 days.
+**For one scan each day, the example cost is about USD 0.23 per month or USD 2.83 per year.**
 
-## What should we budget?
+This estimate includes the scanner, image storage, logs, email delivery, scheduling and Terraform storage. It uses the last available three-minute test as the example runtime.
 
-The worked example estimates **USD 0.008 per day, USD 0.23 per 30 days and USD 2.83 per year**. It assumes one three-minute scan daily, 1 GiB of retained container data, three recipients and the log, attachment and request allowances below. Round the planning budget to **USD 0.25 per 30 days** under these assumptions.
+Prices were checked on 29 December 2026. These are estimates before taxes, credits and free allowances. Actual storage sizes and the complete testing bill could not be verified because AWS access was unavailable during the costing review.
 
-These are usage estimates. The exact accumulated bill for all testing is **unverified**. The AWS CLI available during this review continued to report an expired SSO token, including after the operator confirmed renewal. Its local cache showed a 28 December expiry. Consequently, current storage bytes, billed execution durations, invocation totals and account discounts could not be retrieved.
+## 1. Estimated total cost
 
-The estimate uses the repository configuration, earlier verified deployment details, the successful three-minute test reported in the conversation and current public regional rates. Replace the stated assumptions with measured numbers when access is restored.
+| How long we run the solution | Estimated total |
+|---|---:|
+| **1 day** | **USD 0.008** |
+| **1 week — 7 days** | **USD 0.054** |
+| **1 month — 30 days** | **USD 0.23** |
+| **1 year — 365 days** | **USD 2.83** |
 
-## Evidence available
+For planning, allow around **USD 0.25 per month** with the usage below. This is an example budget, not a spending limit. More scans or retained images will increase it.
 
-| Item | Available evidence | Confidence and implication |
+## 2. What this estimate assumes
+
+| Item | Value used | Why we used it |
 |---|---|---|
-| Scanner function | One x86 Lambda, 1,024 MB, 900-second timeout | Terraform and earlier live verification establish the compute configuration. A timeout is the maximum, not the duration billed for every run. |
-| Successful test | Approximately three minutes, email delivered, 403 resources observed and 184 of 201 checks completed | User-provided execution evidence supplies the representative runtime. Exact billed milliseconds remain unavailable. |
-| Local private configuration | 19 service groups, two workload regions and three recipients | Counts were read without copying private addresses into this document. |
-| Scheduling | Local schedule.enabled is false | One daily run is a future operating scenario. Actual live timer state needs a fresh read. |
-| ECR | Several release images existed in the earlier investigation | The repository exists. Its current unique compressed bytes were not measured. |
-| Logs | One scanner log group with 14-day retention in Terraform | Actual ingestion and retained bytes remain unmeasured. |
-| State | One versioned S3 bucket, runtime state and saved release plans | Current and noncurrent versions consume storage. Plan versions expire after seven days. |
-| Excel release | XLSX generated in memory and attached through SES SendRawEmail | No application report bucket or database is created. Production attachment size is not yet measured. |
-| Prices | AWS public Mumbai offer files and official service pages | Regional compute/storage prices verified during this review. |
-| Actual billing | No fresh billing allocation or complete usage export | No claim is made about the final invoice or remaining credits. |
+| Scanning frequency | Once every day | A simple daily-reporting scenario |
+| Lambda runtime | About 3 minutes per scan | The successful test described in the project evidence |
+| Lambda memory | 1 GB | Terraform setting and earlier verification |
+| Email recipients | 3 people | Local configuration inspected during the review |
+| Container images stored | 1 GiB total | Planning assumption; replace with measured unique image data |
+| Excel attachment | Up to 1 MiB per recipient per scan | Planning allowance; actual attachment size needs measuring |
+| Logs generated | 1 MiB per scan, kept for 14 days | Small logging allowance and configured retention |
+| Terraform files stored | 5 MiB, including older versions | Planning allowance for deployment records |
+| S3 requests | 10 writes/lists and 100 reads per day | Small allowance for scanning and deployment activity |
 
-Existing EC2 instances, EBS volumes and other client workloads are scanned resources. Their normal workload charges are separate. If an EC2/EBS fixture was created specifically for testing, add its cost using its type, size and exact creation/deletion times. The scanner email alone cannot establish those charges.
+The local configuration had scheduling disabled when reviewed. The table above assumes daily reporting is enabled. The actual AWS schedule state still needs confirmation.
 
-## Which components can cost money?
+## 3. Where the money goes
 
-| Component | Quantity / configuration | Charge driver | Behavior |
-|---|---|---|---|
-| Lambda | One 1 GB x86 function in Mumbai | Billed execution seconds and requests | An idle on-demand function consumes no scan compute. Failures and retries can still be billed. |
-| ECR | One private repository and retained releases | Stored compressed image layers | Continues between runs. Shared layers should be counted once. |
-| CloudWatch Logs | One log group, 14-day retention | Ingested and retained bytes | Error-heavy tests may generate additional logs. |
-| Scheduler | One schedule and schedule group | Invocations | A disabled schedule has no scheduled invocation usage. |
-| S3 | One private versioned deployment bucket | Current/noncurrent bytes and API requests | State versions accumulate. Plans expire after seven days. |
-| SES | Existing sender identity, three configured recipients | Recipient deliveries and attachment data | One report to three people counts as three outbound recipient deliveries. |
-| IAM / OIDC | Two runtime roles, three release roles, policies and federation | No additional charge for these IAM objects | Permissions do not create recurring compute. |
-| CloudTrail lookup | Existing management-event history | Event History viewing has no charge | This implementation creates no paid event store or new trail. |
-| Inventory reads | List/describe/tag calls to selected services | Service-specific API charges where applicable | Budget S3 requests. Many control-plane list/describe calls have no separate charge. |
-| GitHub Actions | Standard Ubuntu runners in the public repository verified during this review | Standard public-runner compute is free | Private repositories, artifacts, caches and larger runners have separate rules. |
-| Encryption | S3 AES256 and ECR AES256 | No dedicated customer-managed key provisioned here | No monthly customer-managed KMS key appears in the Terraform. |
-| Workbook | Generated in memory | Included in Lambda runtime and SES attachment bytes | No separate report-storage infrastructure. |
+Each row includes the relevant storage or request charges. Amounts are rounded; the total is calculated before rounding.
 
-Bucket policies, log retention settings, IAM inline policies and access controls are Terraform objects, not separate hourly servers. The source provisions no NAT gateway, dedicated EC2 host, Step Functions workflow or DynamoDB locking table. Lambda has no provisioned concurrency and uses the included 512 MB temporary-storage default.
+| Resource or service | What it does | 1 day | 1 week | 1 month | 1 year |
+|---|---|---:|---:|---:|---:|
+| Lambda | Runs the resource checks | USD 0.0030 | USD 0.0210 | USD 0.0900 | USD 1.0951 |
+| ECR | Stores the scanner image | USD 0.0033 | USD 0.0233 | USD 0.1000 | USD 1.2167 |
+| SES | Sends the report and Excel attachment to three people | USD 0.0007 | USD 0.0046 | USD 0.0195 | USD 0.2378 |
+| CloudWatch Logs | Records execution and error details | USD 0.0007 | USD 0.0047 | USD 0.0200 | USD 0.2438 |
+| S3 | Stores Terraform records and covers the request allowance | USD 0.0001 | USD 0.0007 | USD 0.0028 | USD 0.0343 |
+| EventBridge Scheduler | Starts the daily scan | Less than USD 0.0001 | Less than USD 0.0001 | Less than USD 0.0001 | USD 0.0004 |
+| IAM roles and policies | Give Lambda and GitHub their approved permissions | USD 0 | USD 0 | USD 0 | USD 0 |
+| OIDC connection | Lets GitHub obtain temporary AWS access | USD 0 | USD 0 | USD 0 | USD 0 |
+| Existing CloudTrail Event History | Helps investigate who created resources | USD 0 | USD 0 | USD 0 | USD 0 |
+| **Total** | **All components in this example** | **USD 0.0077** | **USD 0.0542** | **USD 0.2324** | **USD 2.8281** |
 
-## Rates used
+A value shown as “less than USD 0.0001” is a small charge that would otherwise round to zero.
 
-| Service charge | Rate | Regional usage reference |
-|---|---:|---|
-| Lambda x86 compute, first paid tier | USD 0.0000166667 per GB-second | APS3-Lambda-GB-Second |
-| Lambda requests | USD 0.20 per million | APS3-Request |
-| ECR private standard storage | USD 0.10 per GB-month | APS3-TimedStorage-ByteHrs |
-| S3 Standard, first storage tier | USD 0.025 per GB-month | APS3-TimedStorage-ByteHrs |
-| S3 PUT/COPY/POST/LIST | USD 0.005 per 1,000 requests | APS3-Requests-Tier1 |
-| S3 GET and other requests | USD 0.0004 per 1,000 requests | APS3-Requests-Tier2 |
-| Standard CloudWatch log ingestion | USD 0.67 per GB | APS3-DataProcessing-Bytes |
-| CloudWatch log storage | USD 0.03 per GB-month | APS3-TimedStorage-ByteHrs |
-| SES outbound, assumed a la carte plan | USD 0.10 per 1,000 recipient deliveries | Check the account's SES plan |
-| SES attachment data | USD 0.12 per GB | Budget all recipient copies |
-| Scheduler before its included allowance | USD 1 per million invocations | Published monthly allowance is 14 million |
+The Terraform setup contains one scanner Lambda, one ECR repository, one log group, one schedule and schedule group, one deployment-state bucket, two runtime roles and three GitHub roles. Their policies, bucket protections and encryption settings are included in the components above. The existing SES identity is used for sending email.
 
-The regional rates were read from [Lambda](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/ap-south-1/index.json), [ECR](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/current/ap-south-1/index.json), [S3](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-1/index.json) and [CloudWatch](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json) public price files. These URLs change as AWS updates prices.
+There is no dedicated always-running EC2 server, NAT gateway, Step Functions workflow, DynamoDB lock table or customer-managed KMS key in this setup. The Excel report is generated in Lambda memory and attached to the email.
 
-SES also offers bundled plans. The example uses its published a la carte rate. Essentials, for example, is listed at USD 0.16 per 1,000 at its first tier. Account-specific enrollment was not verified. [SES pricing](https://aws.amazon.com/ses/pricing/)
+## 4. What did one successful test cost?
 
-The tiny gross Scheduler charge is included below without assuming an available allowance. [Scheduler pricing](https://aws.amazon.com/eventbridge/pricing/)
+A three-minute scan at 1 GB costs approximately **USD 0.003 in Lambda compute**.
 
-## Inputs for the worked example
+Sending its email to three people adds approximately **USD 0.0003**. Our Excel attachment allowance adds approximately **USD 0.00035**.
 
-| Input | Value | Basis |
-|---|---:|---|
-| Lambda memory | 1,024 MB / 1 GB | Last verified configuration |
-| Time per run | 180 seconds | Approximate successful test |
-| Runs per day | One | Forecast; local timer configuration is disabled |
-| Recipients | Three | Local configuration count |
-| Attachment budget | 1 MiB per recipient per run | Allowance, not observed production size |
-| ECR storage | 1 GiB | Replace with measured unique compressed bytes |
-| S3 current plus older versions | 5 MiB | Replace with measured retained bytes |
-| Log ingestion | 1 MiB per run | Allowance, not observed log volume |
-| Retained log window | 14 days | Terraform retention; compression ignored conservatively |
-| S3 requests | 10 PUT/LIST plus 100 GET/other per day | Small combined operational/release allowance |
-| Discounts / credits | None applied | Gross planning prices |
+Together, those items are about **USD 0.00365 per successful run**, plus its share of logs, storage and API requests.
 
-A MiB is 1,048,576 bytes and a GiB is 1,073,741,824 bytes. The storage and attachment arithmetic uses these byte conversions as a transparent planning convention. AWS metering and invoice units determine final charges. Lambda compute uses memory MB / 1,024.
+The attachment amount is a forecast for the Excel release. Earlier HTML-only emails did not necessarily incur it. The cost of all previous tests is unverified because the complete invocation count and billed durations were unavailable.
 
-## Daily and long-term estimate
+Failed runs and retries can also cost money. A run lasting the full configured 15-minute limit would cost approximately **USD 0.015 in Lambda compute** before allowances.
 
-Amounts below are estimates from the inputs above, before allowances or credits. Six decimal places make small costs visible. Totals use unrounded numbers.
+## 5. What costs money if we stop scanning?
 
-| Component | 1 day | 5 days | 30 days | 365 days |
-|---|---:|---:|---:|---:|
-| Lambda compute | USD 0.003000 | USD 0.015000 | USD 0.090000 | USD 1.095002 |
-| Lambda requests | USD 0.000000 | USD 0.000001 | USD 0.000006 | USD 0.000073 |
-| SES recipients | USD 0.000300 | USD 0.001500 | USD 0.009000 | USD 0.109500 |
-| SES attachment allowance | USD 0.000352 | USD 0.001758 | USD 0.010547 | USD 0.128320 |
-| ECR storage | USD 0.003333 | USD 0.016667 | USD 0.100000 | USD 1.216667 |
-| S3 state storage | USD 0.000004 | USD 0.000020 | USD 0.000122 | USD 0.001485 |
-| S3 request allowance | USD 0.000090 | USD 0.000450 | USD 0.002700 | USD 0.032850 |
-| CloudWatch ingestion allowance | USD 0.000654 | USD 0.003271 | USD 0.019629 | USD 0.238818 |
-| CloudWatch retained logs | USD 0.000014 | USD 0.000068 | USD 0.000410 | USD 0.004990 |
-| Scheduler before allowance | USD 0.000001 | USD 0.000005 | USD 0.000030 | USD 0.000365 |
-| **Total** | **USD 0.007748** | **USD 0.038741** | **USD 0.232444** | **USD 2.828071** |
+Stored images and Terraform records continue to occupy space. Existing logs remain until their retention period ends.
 
-The retained-log calculation assumes the 14-day window is full. Initial storage is smaller. A 365-day projection differs slightly from twelve 30-day months.
+| Situation | Example cost per month |
+|---|---:|
+| No scans, after old logs expire, keeping the assumed images and state | About USD 0.10 |
+| One three-minute scan daily, including all example allowances | About USD 0.23 |
 
-## Cost of the test we have evidence for
+Disabling the timer stops scheduled runs. Closing the GitHub release gate affects releases; it does not stop a separately enabled timer.
 
-| Item | Calculation | Estimate |
-|---|---|---:|
-| Approximately three-minute scan | 180 x 1 GB x USD 0.0000166667 | USD 0.003000 |
-| One invocation | 1 x USD 0.0000002 | USD 0.0000002 |
-| Successful report to three recipients | 3 x USD 0.0001 | USD 0.000300 |
-| Attachment allowance for the Excel release | 3 x 1 MiB / 1 GiB x USD 0.12 | USD 0.000352 |
-| Compute, request and delivery subtotal | Sum above | USD 0.003652 |
+## 6. What can increase the cost?
 
-Add storage, logs and inventory requests from the main table. The attachment row is a budget for the new Excel release, not proof that an earlier HTML-only email incurred attachment charges.
-
-The conversation contains several earlier tests and failed attempts. The total invocation count, billed durations, historical storage and delivery bytes were not available during this review. Their accumulated cost is unverified. Do not describe the three-minute subtotal as the whole testing bill.
-
-A failed invocation can incur runtime charges. A rejected send does not establish a successful email delivery. One full 900-second invocation at 1 GB would consume approximately USD 0.015 in compute before discounts. Additional retry invocations add cost.
-
-## Idle cost
-
-With a disabled timer and no manual runs, scan compute and outgoing report usage stop. Images and state versions still occupy storage; existing logs remain until retention removes them.
-
-At the example 1 GiB ECR and 5 MiB S3 size, steady idle storage after logs expire is approximately **USD 0.100122 per 30 days**, or **USD 0.003337 per day**. Actual bytes need measuring. Closing the GitHub release gate does not stop a separately enabled timer or delete retained images.
-
-## Effect of runtime and frequency
-
-Other per-run assumptions stay fixed below, including recipients, log bytes, attachment budget and request allowance. Retained-log volume scales with run frequency.
-
-| Runtime per scan | Scans per day | Estimated 30-day cost |
-|---|---:|---:|
-| 60 seconds | 1 | USD 0.1724 |
-| 180 seconds | 1 | USD 0.2324 |
-| 900 seconds | 1 | USD 0.5924 |
-| 180 seconds | 4 | USD 0.6294 |
-| 180 seconds | 24 | USD 3.2759 |
-
-A wider scan may increase logs, API requests and attachment size too. Its effect can exceed runtime alone.
-
-| Unique image data retained | ECR cost per day | ECR cost per 30 days |
-|---|---:|---:|
-| 0.5 GiB | USD 0.001667 | USD 0.05 |
-| 1 GiB | USD 0.003333 | USD 0.10 |
-| 5 GiB | USD 0.016667 | USD 0.50 |
-| 10 GiB | USD 0.033333 | USD 1.00 |
-
-Every extra 1 GiB of unique retained image data adds about USD 0.10 per month. Summing each image's displayed size can double-count shared layers.
-
-The repository's lifecycle expires untagged images after 14 days. Tagged releases may remain indefinitely. Older Terraform state versions also persist. Storage can therefore grow over time despite a constant daily schedule.
-
-## Allowances and the final amount paid
-
-| Adjustment | Interpretation |
+| Change | Effect |
 |---|---|
-| Lambda | AWS publishes one million requests and 400,000 GB-seconds monthly. The daily example consumes 5,400 GB-seconds per 30 days. Other functions can use the same account allowance. |
-| Scheduler | AWS publishes 14 million monthly invocations. Verify eligibility and shared usage. |
-| ECR | Eligible new customers may receive a private-repository storage allowance. Verify account age and terms. |
-| CloudWatch | Check applicable allowances and usage by other workloads. |
-| Credits | Eligible charges may be offset until credits are exhausted or expire. Remaining balance was not verified. |
-| Currency and taxes | Apply the account's actual currency conversion and applicable taxes to the invoice. |
+| More scans | More Lambda runtime, logs, requests and email |
+| Longer scans or more Lambda memory | More compute usage |
+| More email recipients or larger attachments | More SES delivery/data usage |
+| Keeping old releases | More ECR storage |
+| Keeping older Terraform state versions | More S3 storage |
+| More regions or resource types | Potentially longer scans and more API calls |
 
-The guide uses gross rates so the example can be reused after allowances are consumed. A zero payable invoice does not mean zero metered usage. [Lambda pricing](https://aws.amazon.com/lambda/pricing/) · [ECR pricing](https://aws.amazon.com/ecr/pricing/)
+For example, retaining 5 GiB of unique image data costs about **USD 0.50 per month for ECR alone**, compared with USD 0.10 for 1 GiB. Shared image layers should be counted once.
 
-## Deployment and investigation costs
+GiB and MiB measure stored data. For a rough comparison, 1 GiB is about 1 GB and 1 MiB is about 1 MB.
 
-| Activity | Possible cost | Reference example |
-|---|---|---|
-| Publish an image | Newly retained ECR layers and any applicable external transfer | 100 MiB of new unique data adds roughly USD 0.00977 per full month retained. |
-| Terraform plan/apply | S3 reads, writes, saved plans and state-lock objects | 20 PUT/LIST and 100 GET requests cost approximately USD 0.00014. |
-| Public GitHub standard Ubuntu jobs | Standard public-runner compute is free | Private repositories, caches, artifacts and other runner types follow separate rules. |
-| Read logs or metrics | Monitoring API/query charges where applicable | Actual investigation request volume was not metered. |
-| CloudTrail Event History | Viewing history is free | The scanner uses existing history. |
-| Read S3 tags | Requests where billed | Include them in the request budget. |
-| Apply owner tags or IAM changes | No new hourly compute resource | Existing resource usage continues. |
-| Retry Lambda | Runtime, logs, requests and successful email delivery | Count each invocation separately. |
+Old untagged images expire after 14 days in the current setup. Tagged releases can remain indefinitely. Saved Terraform plans expire after seven days; older state versions can continue accumulating.
 
-Confirm current GitHub visibility and runner/storage settings before allocating external CI costs. [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+## 7. What is separate from this scanner estimate?
 
-CloudTrail Event History is separate from paid trail/event-store configurations. [CloudTrail Event History](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html)
+The EC2 instances, EBS volumes and other workloads shown in the report have their own AWS costs. Scanning them does not make those existing workload costs part of the scanner's hosting cost.
 
-## Replace assumptions with measured costs
+Any EC2/EBS resources created specifically for testing need a separate calculation using instance type, disk size and exact time retained. Those inputs were not verified in the costing review.
 
-1. Verify the client account and Mumbai profile. Keep raw state, billing records and logs in private client storage.
-2. Read REPORT-line Billed Duration for every invocation in the window. Sum billed milliseconds / 1,000 x memory MB / 1,024. Reconcile invocation counts and errors with CloudWatch, including retries.
-3. Measure representative outgoing message and attachment bytes. Count successful recipient deliveries and verify the SES pricing plan. API acceptance and inbox receipt are separate evidence.
-4. Sum unique compressed ECR layers. Review storage over the dated period because a current snapshot does not establish historical GB-months.
-5. Measure current and noncurrent S3 object versions. Check plan expiration and state-version growth. Resource counts alone do not provide stored bytes.
-6. Read CloudWatch IncomingBytes and retained storage for the scanner log group. Confirm retention.
-7. Read the actual Scheduler state and schedule. The local disabled setting is desired configuration, not proof of current live state.
-8. Compare with the same dated AWS Billing or Cost Explorer window, allowing for billing delay. Service totals can include unrelated workloads. Cost-allocation tags may need activation and may not backfill earlier usage.
-9. Record measured inputs, observation time, scope, rates and billed results privately. Refresh this example when runtime, scan frequency, image retention or service prices change.
+The public repository uses standard GitHub-hosted Ubuntu runners. Their compute is free under GitHub's documented public-repository rule. Private repositories, larger runners and artifact/cache storage have separate billing rules. [GitHub billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
 
-## Review scope
+## 8. Why might the AWS bill be lower?
 
-No invocation, email, deployment, resource creation or cleanup was performed for this guide. Public prices and source definitions were checked; fresh AWS usage collection was blocked by SSO expiry.
+AWS service allowances or promotional credits may cover eligible usage. For example, AWS publishes Lambda and Scheduler monthly allowances. Other workloads in the account can consume those allowances too.
 
-Private recipient lists, raw state, account IDs and detailed logs are excluded from this guide. Implementation references are [runtime Terraform](../infra/main.tf), [foundation Terraform](../infra/cicd/main.tf), [permissions](../infra/permissions.tf), [Excel reporting](../src/workbook.py) and [workflows](05_GitHub_Workflows.md).
+The tables use normal usage prices so they remain useful after allowances are used. Remaining credits, billing currency and taxes were not verified.
+
+## 9. How to make the estimate exact
+
+Ask the operator to collect these numbers for the same date range:
+
+| Number to collect | Where to check |
+|---|---|
+| Invocation count, memory and billed execution time | Lambda logs and CloudWatch metrics |
+| Unique compressed image data retained over time | ECR image/layer information |
+| Current and older Terraform object versions | S3 state bucket |
+| Log bytes ingested and stored | CloudWatch |
+| Successful recipient deliveries and attachment bytes | SES and application evidence |
+| Actual schedule state | EventBridge Scheduler |
+| Final charges, allowances and credits | AWS Billing or Cost Explorer |
+
+Keep detailed billing evidence in private client storage. A current storage snapshot cannot establish historical storage charges.
+
+## Price references
+
+The calculation uses Mumbai rates of USD 0.0000166667 per Lambda GB-second, USD 0.20 per million Lambda requests, USD 0.10 per GB-month of private ECR storage and USD 0.025 per GB-month of S3 Standard storage. The S3 request allowance uses USD 0.005 per thousand writes/lists and USD 0.0004 per thousand reads.
+
+Sources are the [Lambda regional price file](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AWSLambda/current/ap-south-1/index.json), [ECR regional price file](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonECR/current/ap-south-1/index.json) and [S3 regional price file](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonS3/current/ap-south-1/index.json).
+
+CloudWatch uses USD 0.67 per GB ingested and USD 0.03 per GB-month stored in this example. [CloudWatch regional price file](https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/AmazonCloudWatch/current/ap-south-1/index.json)
+
+SES uses a la carte pricing of USD 0.10 per thousand recipient deliveries and USD 0.12 per GB of attachment data. Verify the client's SES plan because other plans have different rates. [SES pricing](https://aws.amazon.com/ses/pricing/)
+
+Scheduler uses USD 1 per million invocations before its published allowance. Existing CloudTrail Event History viewing is free. [Scheduler pricing](https://aws.amazon.com/eventbridge/pricing/) · [CloudTrail Event History](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html)
