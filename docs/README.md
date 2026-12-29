@@ -15,6 +15,7 @@
 | Investigate a failure | [Operations](06_Operations_Guide.md) | Where to look before a retry |
 | Understand abbreviations | [Glossary](07_Glossary.md) | Plain-language AWS, deployment and report terms |
 | Review a real report | [Email and verification](08_Report_and_Verification.md) | What counts mean, how to confirm coverage and what to record |
+| Estimate running and release costs | [Costing guide](10_Costing_Guide.md) | Daily, five-day, monthly and yearly estimates with rates, evidence and assumptions |
 | Transfer responsibility | [Handover](09_Handover.md) | Which records the next operator needs and how to find them |
 
 For a first installation, read scope, configuration and first deployment in that order. Keep client data, reports, screenshots, approval records and state in client-controlled private storage. Examples here use placeholders. Run commands from the repository root.
